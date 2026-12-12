@@ -1,0 +1,2809 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>物理 徹底復習ワークブック（ベクトル・三角比・ドップラー効果）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 手書きメモキャンバスのグリッド風背景と操作性 */
+    .memo-canvas {
+      touch-action: none;
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    /* スクロールバーの微調整 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(148, 163, 184, 0.12);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.55);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+          物
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight">
+            物理 徹底復習ワークブック
+          </h1>
+          <p class="text-xs text-slate-500">
+            ベクトル・三角比・相対速度・ドップラー効果（全<span id="total-count-label">90</span>問｜四択・〇✕・短文記述・計算＋手書きメモ）
+          </p>
+        </div>
+      </div>
+
+      <!-- 画面切替＆進捗・スコア表示 -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+        <button
+          id="nav-home-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 transition font-semibold cursor-pointer"
+        >
+          ホーム
+        </button>
+        <button
+          id="nav-quiz-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-xl border border-indigo-600 bg-indigo-600 hover:bg-indigo-700 text-white transition font-semibold cursor-pointer"
+        >
+          演習問題
+        </button>
+        <div class="bg-indigo-50 text-indigo-800 border border-indigo-200 px-3 py-1.5 rounded-xl font-medium">
+          <span id="answered-count" class="font-bold">0</span> / <span id="total-count-badge">90</span>
+        </div>
+        <div class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl font-medium">
+          正解（自己採点含む）: <span id="correct-count" class="font-bold">0</span>
+        </div>
+        <div class="w-full sm:w-36 bg-slate-200 h-2.5 rounded-full overflow-hidden">
+          <div id="progress-bar" class="bg-indigo-600 h-full w-0 transition-all duration-300 rounded-full"></div>
+        </div>
+        <button
+          id="reset-all-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 text-slate-600 transition font-medium cursor-pointer"
+        >
+          記録リセット
+        </button>
+      </div>
+    </div>
+
+    <!-- フィルターコントロール（演習問題画面でのみ表示） -->
+    <div id="quiz-filter-bar" class="hidden border-t border-slate-100 bg-slate-50/90">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+        <!-- 分野タブ -->
+        <div id="category-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+          <button data-cat="all" class="cat-btn active px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm whitespace-nowrap cursor-pointer">
+            すべて
+          </button>
+          <button data-cat="math_vec" class="cat-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+            三角比・ベクトル・相対速度
+          </button>
+          <button data-cat="doppler_basic" class="cat-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+            ドップラー基本・移動
+          </button>
+          <button data-cat="doppler_adv" class="cat-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer">
+            反射・風・斜め・円運動・応用
+          </button>
+        </div>
+
+        <!-- 問題形式＆表示状態フィルター -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select
+            id="type-filter"
+            aria-label="問題形式で絞り込み"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm bg-white border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+          >
+            <option value="all">すべての形式</option>
+            <option value="mc">四択問題</option>
+            <option value="tf">〇✕問題</option>
+            <option value="short">短文記述</option>
+            <option value="calc">計算問題（手書きメモ付）</option>
+          </select>
+
+          <select
+            id="status-filter"
+            aria-label="解答状況で絞り込み"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm bg-white border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+          >
+            <option value="all">すべて表示</option>
+            <option value="unanswered">未解答のみ</option>
+            <option value="incorrect">不正解・要復習のみ</option>
+          </select>
+
+          <!-- 出題数指定（演習画面） -->
+          <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1">
+            <label for="limit-filter" class="text-xs text-slate-500 font-medium whitespace-nowrap">出題数:</label>
+            <select
+              id="limit-filter"
+              aria-label="出題数を選択"
+              class="text-xs sm:text-sm bg-transparent text-slate-800 font-semibold focus:outline-none cursor-pointer"
+            >
+              <option value="all">全件</option>
+              <option value="5">5問</option>
+              <option value="10">10問</option>
+              <option value="20">20問</option>
+              <option value="30">30問</option>
+              <option value="custom">指定...</option>
+            </select>
+            <input
+              id="custom-limit-input"
+              type="number"
+              min="1"
+              max="90"
+              placeholder="数"
+              aria-label="出題数を数値で指定"
+              class="hidden w-16 px-2 py-0.5 rounded-lg border border-indigo-300 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <button
+            id="toggle-guide-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 font-medium cursor-pointer"
+          >
+            公式・ポイント早見表
+          </button>
+
+          <button
+            id="reshuffle-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 font-semibold cursor-pointer"
+          >
+            ランダム再抽選
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 確認メッセージバナー（alert代替） -->
+  <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-lg text-sm flex items-center justify-between gap-3">
+    <span id="toast-message"></span>
+    <div id="toast-actions" class="flex items-center gap-2 shrink-0"></div>
+  </div>
+
+  <!-- ホーム画面 -->
+  <section id="home-screen" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm mb-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold mb-4">
+        <span>物理 復習ワークブック｜全90問</span>
+      </div>
+      <h2 class="text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight mb-3">
+        ベクトル・三角比・ドップラー効果を<br class="hidden sm:inline" />
+        しっかり身につけよう
+      </h2>
+      <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mb-6">
+        ノートや問題集のポイントをもとに、四択・〇✕・短文記述・計算問題（手書きメモ付き）を収録しています。まずは下のボタンから演習問題を始めてみましょう。
+      </p>
+
+      <div class="flex flex-wrap items-center gap-3 sm:gap-4 mb-8">
+        <!-- ホーム画面での出題数設定 -->
+        <div class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5">
+          <label for="home-limit-select" class="text-xs sm:text-sm font-semibold text-slate-700">
+            解く問題数:
+          </label>
+          <select
+            id="home-limit-select"
+            class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+          >
+            <option value="all">全90問</option>
+            <option value="5">5問</option>
+            <option value="10">10問</option>
+            <option value="20">20問</option>
+            <option value="30">30問</option>
+            <option value="custom">任意の数...</option>
+          </select>
+          <input
+            id="home-custom-limit-input"
+            type="number"
+            min="1"
+            max="90"
+            placeholder="例: 15"
+            class="hidden w-20 px-2.5 py-1.5 rounded-xl bg-white border border-indigo-300 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+
+        <button
+          id="start-quiz-btn"
+          type="button"
+          class="px-7 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm sm:text-base font-bold shadow-md transition cursor-pointer"
+        >
+          演習問題を解く →
+        </button>
+        <button
+          id="home-review-wrong-btn"
+          type="button"
+          class="px-5 py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-sm sm:text-base font-semibold transition cursor-pointer"
+        >
+          要復習問題から解く
+        </button>
+      </div>
+
+      <!-- 学習サマリーカード -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+          <div class="text-xs text-slate-500 font-medium mb-1">全体の解答進捗</div>
+          <div class="text-xl sm:text-2xl font-bold text-slate-900">
+            <span id="home-answered-count">0</span> <span class="text-sm font-normal text-slate-500">/ 90 問</span>
+          </div>
+          <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mt-2.5">
+            <div id="home-progress-bar" class="bg-indigo-600 h-full w-0 transition-all duration-300 rounded-full"></div>
+          </div>
+        </div>
+        <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-4">
+          <div class="text-xs text-emerald-700 font-medium mb-1">正解数（自己採点含む）</div>
+          <div class="text-xl sm:text-2xl font-bold text-emerald-900">
+            <span id="home-correct-count">0</span> <span class="text-sm font-normal text-emerald-700">問</span>
+          </div>
+          <div class="text-xs text-emerald-700/80 mt-2">
+            正答率: <span id="home-accuracy-rate" class="font-bold">0%</span>
+          </div>
+        </div>
+        <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4">
+          <div class="text-xs text-amber-800 font-medium mb-1">4つの出題形式に対応</div>
+          <div class="text-sm font-bold text-amber-950 mt-1">
+            四択・〇✕・短文記述・計算
+          </div>
+          <div class="text-xs text-amber-800/80 mt-1.5">
+            計算問題は手書きメモを展開可能
+          </div>
+        </div>
+      </div>
+
+      <!-- 一問ずつ出題＆逐一採点のお知らせ -->
+      <div class="mt-6 bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-4 text-xs sm:text-sm text-indigo-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <span class="font-bold">出題スタイル：</span>問題を<span class="font-bold underline decoration-indigo-400">一問ずつ</span>表示し、解答するとその場で<span class="font-bold underline decoration-indigo-400">逐一採点</span>＆解説を確認できます。
+        </div>
+        <div class="text-xs text-indigo-700 shrink-0">
+          前後の問題移動・問題番号ジャンプ対応
+        </div>
+      </div>
+    </div>
+
+    <!-- 分野別ショートカット -->
+    <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-3">分野を選んでスタート</h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <button
+        type="button"
+        data-start-cat="math_vec"
+        class="cat-start-card text-left bg-white hover:border-indigo-400 border border-slate-200 rounded-2xl p-5 shadow-sm transition cursor-pointer"
+      >
+        <div class="text-xs font-bold text-indigo-600 mb-1">第1パート（全28問）</div>
+        <div class="text-base font-bold text-slate-900 mb-1.5">三角比・ベクトル・相対速度</div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          sin・cos・tanの成分分解、ベクトルの和と差、川の舟、相対速度 v_AB = v_B - v_A を復習します。
+        </p>
+      </button>
+
+      <button
+        type="button"
+        data-start-cat="doppler_basic"
+        class="cat-start-card text-left bg-white hover:border-indigo-400 border border-slate-200 rounded-2xl p-5 shadow-sm transition cursor-pointer"
+      >
+        <div class="text-xs font-bold text-indigo-600 mb-1">第2パート（全30問）</div>
+        <div class="text-base font-bold text-slate-900 mb-1.5">ドップラー基本・移動</div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          音源が動く場合・観測者が動く場合・両方が動く場合の波長と振動数、聞こえる時間などを演習します。
+        </p>
+      </button>
+
+      <button
+        type="button"
+        data-start-cat="doppler_adv"
+        class="cat-start-card text-left bg-white hover:border-indigo-400 border border-slate-200 rounded-2xl p-5 shadow-sm transition cursor-pointer"
+      >
+        <div class="text-xs font-bold text-indigo-600 mb-1">第3パート（全32問）</div>
+        <div class="text-base font-bold text-slate-900 mb-1.5">反射・風・斜め・円運動・応用</div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          反射板による2段階のドップラー効果、うなり、風が吹く場合、斜め方向・円運動の応用問題を扱います。
+        </p>
+      </button>
+    </div>
+  </section>
+
+  <!-- 折りたたみ式 公式・ポイント早見表 -->
+  <section id="formula-guide" class="hidden max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4">
+    <div class="bg-white border border-indigo-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm sm:text-base font-bold text-indigo-950">
+          公式・ポイント早見表
+        </h2>
+        <button
+          id="close-guide-btn"
+          type="button"
+          class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+        >
+          閉じる
+        </button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm text-slate-700">
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+          <div class="font-bold text-indigo-900 mb-1">三角比・ベクトル・相対速度</div>
+          <p class="leading-relaxed">
+            x成分 = r cos θ、y成分 = r sin θ<br />
+            Aから見たBの相対速度：v_AB = v_B - v_A
+          </p>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+          <div class="font-bold text-indigo-900 mb-1">ドップラー効果の基本</div>
+          <p class="leading-relaxed">
+            音源→観測者の向きを正として：<br />
+            f' = {(V - v_o) / (V - v_s)} f（音速 V）
+          </p>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+          <div class="font-bold text-indigo-900 mb-1">反射・風・斜め・うなり</div>
+          <p class="leading-relaxed">
+            反射板は「観測者→音源」の2段階<br />
+            斜めは視線成分 v cos θ、うなりは N = |f1 - f2|
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- メイン問題一覧（演習問題画面・一問ずつ出題） -->
+  <main id="quiz-screen" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- 上部ナビゲーション・進捗バー -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-sm mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2.5 py-1 rounded-xl bg-indigo-600 text-white text-xs font-bold">
+          一問出題モード
+        </span>
+        <span class="text-xs sm:text-sm font-bold text-slate-800">
+          出題 <span id="current-index-label" class="text-indigo-600 text-base">0</span> / <span id="visible-count" class="text-slate-900">0</span> 問目
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="question-jump-select" class="text-xs text-slate-500 font-medium">移動:</label>
+        <select
+          id="question-jump-select"
+          aria-label="出題中の問題へ移動"
+          class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+        ></select>
+      </div>
+    </div>
+
+    <!-- 現在の1問を表示するコンテナ -->
+    <div id="questions-container"></div>
+
+    <!-- 下部 前へ / 次の問題へ ナビゲーション -->
+    <div id="single-nav-bar" class="mt-5 flex items-center justify-between gap-3">
+      <button
+        id="prev-question-btn"
+        type="button"
+        class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none text-slate-700 text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
+      >
+        ← 前の問題へ
+      </button>
+
+      <div class="text-xs text-slate-500 text-center">
+        解答するとその場で採点結果が表示されます
+      </div>
+
+      <button
+        id="next-question-btn"
+        type="button"
+        class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:pointer-events-none text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
+      >
+        次の問題へ →
+      </button>
+    </div>
+
+    <!-- 該当なし表示 -->
+    <div id="empty-state" class="hidden bg-white border border-slate-200 rounded-2xl p-10 text-center">
+      <p class="text-slate-700 font-semibold mb-2">条件に一致する問題がありません。</p>
+      <p class="text-sm text-slate-500 mb-4">フィルター条件を変更して再度お試しください。</p>
+      <button
+        id="clear-filters-btn"
+        type="button"
+        class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 cursor-pointer"
+      >
+        フィルターをリセット
+      </button>
+    </div>
+  </main>
+
+  <!-- フッター -->
+  <footer class="bg-white border-t border-slate-200 py-5 mt-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>物理復習ワークブック｜ベクトル・三角比・ドップラー効果</div>
+      <div>解答状況と手書きメモはブラウザ（localStorage）に自動保存されます</div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * 問題データ定義（全90問）
+     * type: 'mc'（四択）, 'tf'（〇✕）, 'short'（短文記述）, 'calc'（計算問題＋手書きメモ）
+     * category: 'math_vec'（三角比・ベクトル・相対速度）, 'doppler_basic'（ドップラー基本・移動）, 'doppler_adv'（反射・風・斜め・円運動・応用）
+     */
+    const QUESTIONS = [
+      // ==================== 1. 三角比・ベクトル・相対速度（1〜28：28問） ====================
+      {
+        id: 1,
+        cat: 'math_vec',
+        source: 'ノート・問題集（序章4）',
+        type: 'calc',
+        q: '直角三角形ABCにおいて、斜辺の長さが10、∠A = 30°であるとき、辺a（∠Aの対辺）と辺b（∠Aに隣接する底辺）の長さを求めよ。',
+        diagram: 'right_tri_30',
+        unit: '',
+        answerText: 'a = 5, b = 5√3',
+        keywords: ['5', '5√3', '5ルート3'],
+        explanation: 'sin 30° = 1/2 より a = 10 × (1/2) = 5。cos 30° = √3/2 より b = 10 × (√3/2) = 5√3 です。'
+      },
+      {
+        id: 2,
+        cat: 'math_vec',
+        source: 'ノート・問題集（序章4）',
+        type: 'calc',
+        q: '直角三角形において、斜辺の長さが6√2、鋭角が45°のとき、sin 45°の成分（対辺の長さ）を求めよ。',
+        unit: '',
+        answerText: '6',
+        keywords: ['6'],
+        explanation: 'sin 45° = √2 / 2 なので、6√2 × (√2 / 2) = 6 となります。'
+      },
+      {
+        id: 3,
+        cat: 'math_vec',
+        source: 'ノート・問題集（序章4）',
+        type: 'mc',
+        q: '次の三角比のうち、値が「1」になるものはどれか。',
+        options: ['sin 30°', 'cos 60°', 'tan 45°', 'sin 0°'],
+        answer: 2,
+        explanation: 'tan 45° = 1 です。sin 30° = 1/2、cos 60° = 1/2、sin 0° = 0 です。'
+      },
+      {
+        id: 4,
+        cat: 'math_vec',
+        source: 'ノート・問題集（序章4）',
+        type: 'mc',
+        q: '角度 θ が 0° から 90° まで大きくなるとき、sin θ と cos θ の変化として正しいものはどれか。',
+        options: [
+          'sin θ は増加し、cos θ は減少する',
+          'sin θ は減少し、cos θ は増加する',
+          'どちらも増加する',
+          'どちらも減少する'
+        ],
+        answer: 0,
+        explanation: 'θ が 0°→90° に増えると、sin θ は 0→1 に増加し、cos θ は 1→0 に減少します。'
+      },
+      {
+        id: 5,
+        cat: 'math_vec',
+        source: 'ノート・問題集（序章4）',
+        type: 'tf',
+        q: 'tan 90° の値は 0 である。',
+        answer: false,
+        explanation: '✕：tan θ は θ → 90° で限りなく大きくなり、90° では定義されません（tan 0° = 0 です）。'
+      },
+      {
+        id: 6,
+        cat: 'math_vec',
+        source: 'ノート・問題集（序章5）',
+        type: 'tf',
+        q: '質量、温度、年齢は「大きさだけ」で決まる量なのでスカラー量である。',
+        answer: true,
+        explanation: '〇：向きをもたず大きさだけで決まる量はスカラー量です。力、速度、変位などはベクトル量です。'
+      },
+      {
+        id: 7,
+        cat: 'math_vec',
+        source: 'ノート・問題集（序章5）',
+        type: 'short',
+        q: '物理量における「スカラー」と「ベクトル」の違いを簡潔に説明せよ。',
+        sampleAnswer: 'スカラーは大きさだけで決まる量で、ベクトルは大きさと向きの両方をもつ量。',
+        keywords: ['大きさ', '向き'],
+        explanation: '大きさだけで決まるのがスカラー、大きさと向きをもつのがベクトルです。'
+      },
+      {
+        id: 8,
+        cat: 'math_vec',
+        source: 'ノート・問題集（序章5）',
+        type: 'calc',
+        q: '大きさが 12 のベクトルが、x軸の正の向きとなす角 θ = 60° をなしている。x成分とy成分をそれぞれ求めよ。',
+        unit: '',
+        answerText: 'x成分: 6, y成分: 6√3',
+        keywords: ['6', '6√3', '6ルート3'],
+        explanation: 'x成分 = 12 cos 60° = 12 × (1/2) = 6、y成分 = 12 sin 60° = 12 × (√3/2) = 6√3 です。'
+      },
+      {
+        id: 9,
+        cat: 'math_vec',
+        source: 'ノート・問題集（序章5）',
+        type: 'mc',
+        q: '2つのベクトル a, b の差（b - a）を表す矢印の作図法として正しいものはどれか。',
+        options: [
+          '始点を合わせて、a の終点から b の終点に向かう矢印',
+          '始点を合わせて、b の終点から a の終点に向かう矢印',
+          'a の終点に b の始点を合わせたときの始点から終点への矢印',
+          'a と b を辺とする平行四辺形のもう一方の対角線'
+        ],
+        answer: 0,
+        explanation: '始点を揃えたとき、「引く側（a）の終点」から「引かれる側（b）の終点」へ向かう矢印が b - a です。'
+      },
+      {
+        id: 10,
+        cat: 'math_vec',
+        source: 'ノート（1ページ・川の例）',
+        type: 'calc',
+        q: '静水での速さが 4.0 m/s の舟が、流速 3.0 m/s の川を流れに沿って下るとき、川岸に対する舟の速さは何 m/s か。',
+        unit: 'm/s',
+        answerText: '7.0',
+        keywords: ['7.0', '7'],
+        explanation: '同じ向きなので足し算し、4.0 + 3.0 = 7.0 m/s です。'
+      },
+      {
+        id: 11,
+        cat: 'math_vec',
+        source: 'ノート（1ページ・川の例）',
+        type: 'calc',
+        q: '静水での速さが 4.0 m/s の舟が、流速 3.0 m/s の川を流れに逆らって上るとき、川岸に対する舟の速さは何 m/s か。',
+        unit: 'm/s',
+        answerText: '1.0',
+        keywords: ['1.0', '1'],
+        explanation: '逆向きなので引き算し、4.0 - 3.0 = 1.0 m/s です。'
+      },
+      {
+        id: 12,
+        cat: 'math_vec',
+        source: 'ノート（1ページ・川の例）',
+        type: 'calc',
+        q: '静水での速さが 4.0 m/s の舟が、流速 3.0 m/s の川を川岸と垂直な向き（真横）に進もうとするとき、実際の舟の速さは何 m/s か。',
+        diagram: 'river_boat',
+        unit: 'm/s',
+        answerText: '5.0',
+        keywords: ['5.0', '5'],
+        explanation: '互いに垂直な 4.0 m/s と 3.0 m/s の合成なので、三平方の定理より √(4.0² + 3.0²) = 5.0 m/s です。'
+      },
+      {
+        id: 13,
+        cat: 'math_vec',
+        source: 'ノート（1ページ・相対速度）',
+        type: 'calc',
+        q: '東向きに 20 m/s で走る電車Aと、同じ東向きに 50 m/s で走る電車Bがある。Aから見たBの相対速度の大きさと向きを求めよ。',
+        unit: '',
+        answerText: '東向きに 30 m/s',
+        keywords: ['30', '東'],
+        explanation: 'v_AB = v_B - v_A = 50 - 20 = 30 m/s（東向き）です。'
+      },
+      {
+        id: 14,
+        cat: 'math_vec',
+        source: 'ノート（1ページ・相対速度）',
+        type: 'mc',
+        q: '東向きに 20 m/s で進む物体Aと、西向きに 30 m/s で進む物体Bがある。東向きを正としたとき、Aから見たBの相対速度 v_AB はいくらか。',
+        options: ['+50 m/s', '-50 m/s', '+10 m/s', '-10 m/s'],
+        answer: 1,
+        explanation: 'v_A = +20 m/s、v_B = -30 m/s なので、v_AB = v_B - v_A = -30 - 20 = -50 m/s です。'
+      },
+      {
+        id: 15,
+        cat: 'math_vec',
+        source: 'ノート（2ページ・垂直な相対速度）',
+        type: 'calc',
+        q: '北向きに 20 m/s で進むAと、東向きに 30 m/s で進むBがいる。Aから見たBの相対速度の大きさは何 m/s か（小数第1位まで、または√を用いた形）。',
+        unit: 'm/s',
+        answerText: '10√13（約36.1）',
+        keywords: ['10√13', '36.1', '36'],
+        explanation: 'v_B - v_A = v_B + (-v_A) であり、南向き 20 m/s と東向き 30 m/s の和なので、√(30² + 20²) = √1300 = 10√13 ≒ 36.1 m/s です。'
+      },
+      {
+        id: 16,
+        cat: 'math_vec',
+        source: 'ノート（2ページ・垂直な相対速度）',
+        type: 'short',
+        q: '相対速度 v_AB = v_B - v_A を図示するときの考え方のコツを簡潔に書け。',
+        sampleAnswer: 'Bの速度ベクトルに、Aの速度ベクトルの逆向き（-v_A）を足し合わせる。',
+        keywords: ['逆', '足'],
+        explanation: '「引く方の逆ベクトルを足す」と考えると、ベクトルの和として直感的に作図できます。'
+      },
+      {
+        id: 17,
+        cat: 'math_vec',
+        source: '独自演習（ベクトル・三角比）',
+        type: 'tf',
+        q: 'ベクトルの大きさに負のスカラー（例：-2）を掛けると、向きが逆になり大きさは2倍になる。',
+        answer: true,
+        explanation: '〇：負の実数倍では向きが反転し、大きさは絶対値倍（|-2| = 2倍）になります。'
+      },
+      {
+        id: 18,
+        cat: 'math_vec',
+        source: '独自演習（ベクトル・三角比）',
+        type: 'calc',
+        q: '大きさが 8.0 N の力が、水平面から 30° 上向きに働いている。水平成分と鉛直成分の大きさを求めよ。',
+        unit: 'N',
+        answerText: '水平: 4.0 N, 鉛直: 4.0 N',
+        keywords: ['4.0', '4'],
+        explanation: '水平成分 = 8.0 cos 30° = 4.0√3 ≒ 6.9 N、鉛直成分 = 8.0 sin 30° = 4.0 N です。'
+      },
+      {
+        id: 19,
+        cat: 'math_vec',
+        source: '独自演習（相対速度）',
+        type: 'mc',
+        q: '雨粒が鉛直下向きに 10 m/s で降っている中、電車が水平右向きに 10 m/s で走っている。電車内の乗客から見た雨粒の傾き角は水平から何度に見えるか。',
+        options: ['30°', '45°', '60°', '90°'],
+        answer: 1,
+        explanation: '乗客から見た雨粒は「鉛直下向き 10 m/s」と「水平左向き 10 m/s」の合成になるので、水平から 45° の角度に見えます。'
+      },
+      {
+        id: 20,
+        cat: 'math_vec',
+        source: '独自演習（相対速度）',
+        type: 'tf',
+        q: '同じ速さ・同じ向きで並走する2台の車の間の相対速度は 0 である。',
+        answer: true,
+        explanation: '〇：v_A = v_B なので v_AB = v_B - v_A = 0 となり、互いに静止しているように見えます。'
+      },
+      {
+        id: 21,
+        cat: 'math_vec',
+        source: '独自演習（三角比）',
+        type: 'calc',
+        q: 'cos θ = 3/5 である鋭角 θ について、sin θ の値を求めよ。',
+        unit: '',
+        answerText: '4/5',
+        keywords: ['4/5', '0.8'],
+        explanation: 'sin²θ + cos²θ = 1 より sin²θ = 1 - 9/25 = 16/25。θ は鋭角なので sin θ = 4/5 です。'
+      },
+      {
+        id: 22,
+        cat: 'math_vec',
+        source: '独自演習（三角比）',
+        type: 'mc',
+        q: 'tan θ = √3 である鋭角 θ は何度か。',
+        options: ['30°', '45°', '60°', '75°'],
+        answer: 2,
+        explanation: 'tan 60° = √3 です（tan 30° = 1/√3、tan 45° = 1）。'
+      },
+      {
+        id: 23,
+        cat: 'math_vec',
+        source: '独自演習（相対速度）',
+        type: 'calc',
+        q: '静止している観測者Oから見て、自転車Aは東へ 6.0 m/s、自転車Bは西へ 8.0 m/s で進んでいる。Bから見たAの相対速度の大きさは何 m/s か。',
+        unit: 'm/s',
+        answerText: '14',
+        keywords: ['14', '14.0'],
+        explanation: '東を正とすると v_A = +6.0 m/s、v_B = -8.0 m/s。v_BA = v_A - v_B = 6.0 - (-8.0) = +14 m/s（東向き14 m/s）です。'
+      },
+      {
+        id: 24,
+        cat: 'math_vec',
+        source: '独自演習（相対速度）',
+        type: 'short',
+        q: '「Aから見たBの速度」と「Bから見たAの速度」の関係を式とことばで表せ。',
+        sampleAnswer: 'v_BA = -v_AB であり、大きさは等しく向きが正反対になる。',
+        keywords: ['逆', '等し', '-'],
+        explanation: 'v_BA = v_A - v_B = -(v_B - v_A) = -v_AB なので、大きさは同じで向きが逆になります。'
+      },
+      {
+        id: 25,
+        cat: 'math_vec',
+        source: '独自演習（ベクトル・三角比）',
+        type: 'calc',
+        q: '大きさが 20 のベクトルを分解したところ、x成分が 10√3 であった。x軸正の向きとなす鋭角 θ は何度と考えられるか。',
+        unit: '°',
+        answerText: '30',
+        keywords: ['30', '30°'],
+        explanation: '20 cos θ = 10√3 より cos θ = √3/2。よって θ = 30° です。'
+      },
+      {
+        id: 26,
+        cat: 'math_vec',
+        source: '独自演習（川の舟）',
+        type: 'calc',
+        q: '幅 120 m の川がある。静水での速さ 5.0 m/s の舟が、流速 3.0 m/s の川を対岸の真向かい（川岸に垂直な線）に着くように進むには、舟の向きを川上側に何度傾ければよいか。',
+        unit: '',
+        answerText: 'sinθ = 3/5 となる角度（約37°）',
+        keywords: ['3/5', '37', '0.6'],
+        explanation: '対地速度が川岸に垂直になるには、静水での速さ 5.0 m/s の川上向き成分が流速 3.0 m/s とつり合う必要があり、5.0 sin θ = 3.0 → sin θ = 3/5 です。'
+      },
+      {
+        id: 27,
+        cat: 'math_vec',
+        source: '独自演習（川の舟）',
+        type: 'calc',
+        q: '前問（26）の舟が幅 120 m の川を横断するのにかかる時間は何秒か。',
+        unit: 's',
+        answerText: '30',
+        keywords: ['30', '30.0'],
+        explanation: '川岸に垂直な方向の速さは 5.0 cos θ = 5.0 × (4/5) = 4.0 m/s。よって t = 120 / 4.0 = 30 秒です。'
+      },
+      {
+        id: 28,
+        cat: 'math_vec',
+        source: '独自演習（ベクトル）',
+        type: 'tf',
+        q: '2つのベクトルの和 a + b の大きさは、常に |a| + |b| に等しい。',
+        answer: false,
+        explanation: '✕：同じ向きのときは |a| + |b| になりますが、向きが異なる場合は一般に |a + b| ≦ |a| + |b| となります。'
+      },
+
+      // ==================== 2. ドップラー基本・移動（29〜58：30問） ====================
+      {
+        id: 29,
+        cat: 'doppler_basic',
+        source: '写真IMG_1425（基礎CHECK 1）',
+        type: 'mc',
+        q: '音源が、静止している観測者に近づくとき、観測者が受け取る音の波長と振動数は、音源が静止している場合と比べてどうなるか。',
+        options: [
+          '波長は短くなり、振動数は大きくなる',
+          '波長は長くなり、振動数は小さくなる',
+          '波長は短くなり、振動数は小さくなる',
+          '波長は変わらず、振動数は大きくなる'
+        ],
+        answer: 0,
+        explanation: '音源が近づく向きに動くため波面が詰まり、波長 λ\' = (V - v_s)/f と短くなります。音速 V は変わらないので、f\' = V/λ\' より振動数は大きくなります。'
+      },
+      {
+        id: 30,
+        cat: 'doppler_basic',
+        source: '写真IMG_1425（基礎CHECK 2）',
+        type: 'mc',
+        q: '静止している音源から、観測者が遠ざかるとき、観測者が受け取る音の波長と振動数はどうなるか。',
+        options: [
+          '波長は長くなり、振動数は小さくなる',
+          '波長は変わらず、振動数は小さくなる',
+          '波長は短くなり、振動数は大きくなる',
+          '波長は変わらず、振動数は大きくなる'
+        ],
+        answer: 1,
+        explanation: '音源が静止しているので空気中の波長は変わりません。しかし観測者が遠ざかるため、1秒間に受け取る波の数が減り、振動数は小さくなります。'
+      },
+      {
+        id: 31,
+        cat: 'doppler_basic',
+        source: 'ノート（1ページ）・写真IMG_1425',
+        type: 'tf',
+        q: '音源や観測者が動くと、空気中を伝わる音の速さ（音速 V）そのものも大きくなる。',
+        answer: false,
+        explanation: '✕：音の速さ V は媒質（空気の温度や風など）によって決まり、音源や観測者が動いても音速自体は変わりません。'
+      },
+      {
+        id: 32,
+        cat: 'doppler_basic',
+        source: '写真IMG_1425（基本例題41）',
+        type: 'calc',
+        q: '自動車が振動数 680 Hz のサイレンを鳴らしながら、速さ 20 m/s で近づいてくる。音の速さを 340 m/s として、自動車の前方に伝わる音の波長 λ\' [m] を求めよ。',
+        diagram: 'doppler_source_move',
+        unit: 'm',
+        answerText: '0.47（または 8/17）',
+        keywords: ['0.47', '8/17', '0.471'],
+        explanation: '1秒間に音源は 20 m 進み、その間に 680 個の波を出します。音は 340 m 進むので、λ\' = (340 - 20) / 680 = 320 / 680 = 8/17 ≒ 0.47 m です。'
+      },
+      {
+        id: 33,
+        cat: 'doppler_basic',
+        source: '写真IMG_1425（基本例題41）',
+        type: 'calc',
+        q: '前問（32）の自動車の前方で静止している観測者が聞く音の振動数 f\' [Hz] を求めよ。',
+        unit: 'Hz',
+        answerText: '722.5（または 1445/2）',
+        keywords: ['722.5', '723', '1445/2'],
+        explanation: 'f\' = {340 / (340 - 20)} × 680 = (340 / 320) × 680 = (17/16) × 680 = 722.5 Hz です。'
+      },
+      {
+        id: 34,
+        cat: 'doppler_basic',
+        source: '写真IMG_1425（Let\'s Try 80）',
+        type: 'calc',
+        q: '振動数 630 Hz の音を出しながら 25 m/s で進む自動車の前方の音の波長 λ\' [m] と、前方で静止した観測者が聞く振動数 f\' [Hz] を求めよ（音速 340 m/s）。',
+        unit: '',
+        answerText: 'λ\' = 0.50 m, f\' = 680 Hz',
+        keywords: ['0.5', '0.50', '680'],
+        explanation: 'λ\' = (340 - 25) / 630 = 315 / 630 = 0.50 m。f\' = 340 / 0.50 = 680 Hz です。'
+      },
+      {
+        id: 35,
+        cat: 'doppler_basic',
+        source: '写真IMG_1424（Let\'s Try 82）',
+        type: 'calc',
+        q: '振動数 680 Hz のサイレンが鳴っているとき、サイレンに向かって 10 m/s の速さで近づく人が聞く音の振動数は何 Hz か（音速 340 m/s）。',
+        unit: 'Hz',
+        answerText: '700',
+        keywords: ['700', '700.0'],
+        explanation: '観測者が音源に近づくので f\' = {(340 + 10) / 340} × 680 = (350 / 340) × 680 = 350 × 2 = 700 Hz です。'
+      },
+      {
+        id: 36,
+        cat: 'doppler_basic',
+        source: '写真IMG_1424（基本例題42）',
+        type: 'short',
+        q: 'ドップラー効果の式 f\' = {(V - v_o) / (V - v_s)} f を使うとき、v_o と v_s の符号（＋・－）はどの向きを正として決めるか。',
+        sampleAnswer: '音源から観測者に向かう向き（音の伝わる向き）を正とする。',
+        keywords: ['音源', '観測者', '正', '向かう'],
+        explanation: '「音源から観測者へ向かう向き」を正と統一すると、符号ミスを防げます。'
+      },
+      {
+        id: 37,
+        cat: 'doppler_basic',
+        source: '写真IMG_1424（Let\'s Try 83）',
+        type: 'calc',
+        q: '電車A（振動数 720 Hz）と電車Bが互いに 20 m/s の速さで向かい合ってすれ違う。電車Bに乗っている人が、すれ違う前に聞くAの音の振動数は何 Hz か（音速 340 m/s）。',
+        unit: 'Hz',
+        answerText: '810',
+        keywords: ['810', '810.0'],
+        explanation: 'AはBに近づき（v_s = +20）、BもAに近づく（v_o = -20、音源→観測者の逆向きなので-20）。よって f\' = {(340 - (-20)) / (340 - 20)} × 720 = (360 / 320) × 720 = (9/8) × 720 = 810 Hz です。'
+      },
+      {
+        id: 38,
+        cat: 'doppler_basic',
+        source: '写真IMG_1424（Let\'s Try 83）',
+        type: 'calc',
+        q: '前問（37）の2台の電車がすれ違った「後」に、Bに乗っている人が聞くAの音の振動数は何 Hz か（音速 340 m/s）。',
+        unit: 'Hz',
+        answerText: '640',
+        keywords: ['640', '640.0'],
+        explanation: 'すれ違った後は互いから遠ざかるので、f\'\' = {(340 - 20) / (340 - (-20))} × 720 = (320 / 360) × 720 = (8/9) × 720 = 640 Hz です。'
+      },
+      {
+        id: 39,
+        cat: 'doppler_basic',
+        source: 'PDF1（216. ドップラー効果）',
+        type: 'calc',
+        q: '振動数 640 Hz の音を出しながら 20 m/s で進む自動車の前方に観測者が静止している（音速 340 m/s）。観測者が聞く音の波長 λ1 [m] と振動数 f1 [Hz] を求めよ。',
+        unit: '',
+        answerText: 'λ1 = 0.50 m, f1 = 680 Hz',
+        keywords: ['0.5', '0.50', '680'],
+        explanation: 'λ1 = (340 - 20) / 640 = 320 / 640 = 0.50 m。f1 = 340 / 0.50 = 680 Hz です。'
+      },
+      {
+        id: 40,
+        cat: 'doppler_basic',
+        source: 'PDF1（216. ドップラー効果(2)）',
+        type: 'calc',
+        q: '前問（39）で、自動車が音を 1.7 秒間出したとすると、観測者は何秒間音を聞くか。',
+        unit: 's',
+        answerText: '1.6',
+        keywords: ['1.6'],
+        explanation: '1.7秒間に自動車は 20 × 1.7 = 34 m 進みます。音の先頭と末尾の距離の差は 340 × 1.7 - 34 = 320 × 1.7 = 544 m。これが音速 340 m/s で届くので、聞く時間は 544 / 340 = 1.6 秒です。'
+      },
+      {
+        id: 41,
+        cat: 'doppler_basic',
+        source: 'PDF1（216. ドップラー効果(3)）',
+        type: 'mc',
+        q: '自動車が静止して 640 Hz の音を出し、観測者が 20 m/s で自動車に近づく場合、前問（39）の「音源が 20 m/s で近づく場合」と比べて、観測者が聞く波長と振動数はどうなるか。',
+        options: [
+          '波長は長く、振動数は小さい',
+          '波長は長く、振動数は大きい',
+          '波長は短く、振動数は小さい',
+          '波長は短く、振動数は大きい'
+        ],
+        answer: 0,
+        explanation: '観測者が動く場合、波長は元の λ0 = 340/640 ≒ 0.531 m のままで（39）の 0.50 m より長く、振動数は (360/340)×640 ≒ 677.6 Hz で（39）の 680 Hz より小さくなります。'
+      },
+      {
+        id: 42,
+        cat: 'doppler_basic',
+        source: 'PDF1（218. 音源が動く場合のドップラー効果）',
+        type: 'calc',
+        q: '警笛を鳴らしながら近づいてくる電車の音を踏切で聞いたところ、近づくときは 918 Hz、遠ざかるときは 816 Hz であった。電車の速さ v [m/s] と警笛の振動数 f0 [Hz] を求めよ（音速 340 m/s）。',
+        unit: '',
+        answerText: 'v = 20 m/s, f0 = 864 Hz',
+        keywords: ['20', '864'],
+        explanation: '{340 / (340 - v)} f0 = 918、{340 / (340 + v)} f0 = 816。比をとると (340 + v)/(340 - v) = 918/816 = 9/8 → 8(340 + v) = 9(340 - v) → 17v = 340 → v = 20 m/s。代入して f0 = (320/340)×918 = 864 Hz です。'
+      },
+      {
+        id: 43,
+        cat: 'doppler_basic',
+        source: '写真IMG_1425（Let\'s Try 81・水面波）',
+        type: 'calc',
+        q: '水深一定の静かな水面に小珠Pを毎秒 5.0 回触れさせ、水面波を発生させる。水面波の伝わる速さ V = 20 cm/s とする。小珠Pが x軸正の向きに v = 5.0 cm/s で移動するとき、x軸正の向き（前方の点Q）で観測される波の振動数 [Hz] を求めよ。',
+        unit: 'Hz',
+        answerText: '20/3（または 約6.67）',
+        keywords: ['20/3', '6.67', '6.7'],
+        explanation: 'f\' = {20 / (20 - 5.0)} × 5.0 = (20/15) × 5.0 = 20/3 ≒ 6.67 Hz です。'
+      },
+      {
+        id: 44,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'tf',
+        q: '音源が音速 V と同じ速さ（v_s = V）で観測者に向かって近づくと、前方の波長 λ\' は 0 になる。',
+        answer: true,
+        explanation: '〇：λ\' = (V - v_s)/f なので、v_s = V のとき λ\' = 0 となり波面が重なります。'
+      },
+      {
+        id: 45,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'calc',
+        q: '静止している音源から 510 Hz の音が出ている。観測者が音源に向かって 17 m/s で近づくとき、聞こえる音の振動数は何 Hz か（音速 340 m/s）。',
+        unit: 'Hz',
+        answerText: '535.5',
+        keywords: ['535.5', '536'],
+        explanation: 'f\' = {(340 + 17) / 340} × 510 = (357 / 340) × 510 = 1.05 × 510 = 535.5 Hz です。'
+      },
+      {
+        id: 46,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'calc',
+        q: '静止している音源から 510 Hz の音が出ている。観測者が音源から 17 m/s で遠ざかるとき、聞こえる音の振動数は何 Hz か（音速 340 m/s）。',
+        unit: 'Hz',
+        answerText: '484.5',
+        keywords: ['484.5', '485'],
+        explanation: 'f\' = {(340 - 17) / 340} × 510 = (323 / 340) × 510 = 0.95 × 510 = 484.5 Hz です。'
+      },
+      {
+        id: 47,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'mc',
+        q: '音源が速さ v_s で遠ざかるとき、観測者が聞く音の振動数 f\' を表す式として正しいものはどれか（観測者は静止、音速 V）。',
+        options: [
+          'f\' = {V / (V + v_s)} f',
+          'f\' = {V / (V - v_s)} f',
+          'f\' = {(V + v_s) / V} f',
+          'f\' = {(V - v_s) / V} f'
+        ],
+        answer: 0,
+        explanation: '音源が遠ざかるときは波長が λ\' = (V + v_s)/f と伸びるので、f\' = V/λ\' = {V / (V + v_s)} f となります。'
+      },
+      {
+        id: 48,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'short',
+        q: '音源が動いたとき、1秒間に音源が進む距離 v_s [m] と波の個数 f [個] から、進行方向の波長 λ\' が (V - v_s)/f となる理由を説明せよ。',
+        sampleAnswer: '1秒間に音はV進み、音源はv_s進むので、f個の波が(V - v_s)の区間に詰め込まれるから。',
+        keywords: ['V - v', '1秒', 'f個', '詰め込', '区間'],
+        explanation: '1秒間に音源が出す波は f 個で、それらが分布する区間の長さが V - v_s になるため、1波長あたり (V - v_s)/f になります。'
+      },
+      {
+        id: 49,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'calc',
+        q: '振動数 440 Hz の音叉を鳴らしながら、音源を 34 m/s で遠ざける。静止した観測者が聞く音の振動数は何 Hz か（音速 340 m/s）。',
+        unit: 'Hz',
+        answerText: '400',
+        keywords: ['400', '400.0'],
+        explanation: 'f\' = {340 / (340 + 34)} × 440 = (340 / 374) × 440 = (10/11) × 440 = 400 Hz です。'
+      },
+      {
+        id: 50,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'tf',
+        q: '観測者が音源に向かって速さ v_o で動くとき、観測者から見た「音の伝わる速さ（みかけの音速）」は V + v_o になる。',
+        answer: true,
+        explanation: '〇：静止空気中を V で進む波に v_o で向かっていくので、1秒あたりに波とすれ違う相対的な速さは V + v_o になります。'
+      },
+      {
+        id: 51,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'calc',
+        q: '音速 340 m/s、元の振動数 680 Hz のとき、観測者が 68 m/s で音源に近づく場合の振動数 [Hz] を求めよ。',
+        unit: 'Hz',
+        answerText: '816',
+        keywords: ['816', '816.0'],
+        explanation: 'f\' = {(340 + 68) / 340} × 680 = (408 / 340) × 680 = 408 × 2 = 816 Hz です。'
+      },
+      {
+        id: 52,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'mc',
+        q: '同じ速さ v で「音源が近づく場合」と「観測者が近づく場合」を比較すると、振動数が高くなる度合いが大きいのはどちらか（V > v）。',
+        options: [
+          '音源が近づく場合',
+          '観測者が近づく場合',
+          '常にまったく同じになる',
+          '波長によって変わる'
+        ],
+        answer: 0,
+        explanation: '音源接近は V/(V - v) > 1、観測者接近は (V + v)/V > 1。(V+v)/V - V/(V-v) = -v²/{V(V-v)} < 0 なので、音源接近の方が振動数は大きくなります。'
+      },
+      {
+        id: 53,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'short',
+        q: '観測者が動くとき、空気中の音波の「波長」が変わらない理由を簡潔に書け。',
+        sampleAnswer: '音源が静止しており、波を出す間隔や音速が変わらないため。',
+        keywords: ['音源', '静止', '変わら'],
+        explanation: '音源が動いていないため、空気中に刻まれる波の間隔（波長 λ = V/f）は変化しません。'
+      },
+      {
+        id: 54,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'calc',
+        q: '静止している観測者に向かって音源が 17 m/s で進むとき、観測者が聞く音の波長は何 m か。ただし、音源の振動数は 646 Hz、音速は 340 m/s とする。',
+        unit: 'm',
+        answerText: '0.5',
+        keywords: ['0.5', '0.50'],
+        explanation: 'λ\' = (340 - 17) / 646 = 323 / 646 = 0.50 m です。'
+      },
+      {
+        id: 55,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'tf',
+        q: '音源と観測者が同じ向きに「まったく同じ速さ」で並進しているとき、ドップラー効果は起こらず振動数は変化しない。',
+        answer: true,
+        explanation: '〇：音源と観測者の間の距離の変化率が0になるため、受け取る振動数は元の f と等しくなります。'
+      },
+      {
+        id: 56,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'calc',
+        q: '前問（55）の条件で、音源が 15 m/s で右に進み、観測者も 15 m/s で右に進む。音源の振動数を 500 Hz、音速を 340 m/s とすると、観測者が聞く振動数は何 Hz か。',
+        unit: 'Hz',
+        answerText: '500',
+        keywords: ['500', '500.0'],
+        explanation: 'f\' = {(340 - 15) / (340 - 15)} × 500 = 500 Hz です。'
+      },
+      {
+        id: 57,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'mc',
+        q: '音速が 340 m/s、音源の振動数が 680 Hz のとき、静止している音源から出る音の元の波長 λ0 は何 m か。',
+        options: ['0.50 m', '2.0 m', '0.20 m', '5.0 m'],
+        answer: 0,
+        explanation: 'V = fλ より λ0 = V / f = 340 / 680 = 0.50 m です。'
+      },
+      {
+        id: 58,
+        cat: 'doppler_basic',
+        source: '独自演習（ドップラー基本）',
+        type: 'calc',
+        q: '音源が 10 m/s で近づき、観測者が 10 m/s で遠ざかるとき、観測者が聞く振動数 f\' を f を用いて表せ（音速 V = 340 m/s）。',
+        unit: '',
+        answerText: '(33/33)f ではなく (330/330)f ではなく (330/330)→ 330/330=1f',
+        keywords: ['f', '1f', '330/330'],
+        explanation: 'f\' = {(340 - 10) / (340 - 10)} f = (330 / 330) f = f となります。'
+      },
+
+      // ==================== 3. 反射・風・斜め・円運動・応用（59〜90：32問） ====================
+      {
+        id: 59,
+        cat: 'doppler_adv',
+        source: 'ノート（3〜4ページ）・写真IMG_1424',
+        type: 'short',
+        q: '動く音源からの音を壁や反射板で反射させるときの「反射音」の振動数を求める手順（2段階の考え方）を簡潔に書け。',
+        sampleAnswer: 'まず反射板を「観測者」として受け取る振動数を求め、次に反射板を「音源」として送り返す波の振動数を求める。',
+        keywords: ['反射板', '観測者', '音源', '2段階', '二段階'],
+        explanation: '壁・反射板は「受け取った振動数と同じ振動数の波を出す音源」とみなすのがポイントです。'
+      },
+      {
+        id: 60,
+        cat: 'doppler_adv',
+        source: '写真IMG_1424（基本例題43）',
+        type: 'calc',
+        q: '静止した観測者の前方に反射壁がある。観測者と壁の間を、振動数 450 Hz のおんさが 3.0 m/s で壁に近づきながら進む（音速 340 m/s）。観測者が聞く直接音の振動数 f1 [Hz] を求めよ。',
+        diagram: 'doppler_reflector',
+        unit: 'Hz',
+        answerText: '約446 Hz（446.0...）',
+        keywords: ['446'],
+        explanation: 'おんさは観測者から遠ざかる向き（v_s = -3.0 m/s）に進むので、f1 = {340 / (340 + 3.0)} × 450 = (340/343) × 450 ≒ 446 Hz です。'
+      },
+      {
+        id: 61,
+        cat: 'doppler_adv',
+        source: '写真IMG_1424（基本例題43）',
+        type: 'calc',
+        q: '前問（60）で、おんさから壁に向かった音は壁で反射して観測者に届く。この反射音の振動数 f2 [Hz] を求めよ（音速 340 m/s）。',
+        unit: 'Hz',
+        answerText: '約454 Hz（454.0...）',
+        keywords: ['454'],
+        explanation: '壁（静止した観測者）が受け取る振動数は f_w = {340 / (340 - 3.0)} × 450。壁が f_w の音源となり、観測者が静止しているのでそのまま f2 = f_w = (340/337) × 450 ≒ 454 Hz です。'
+      },
+      {
+        id: 62,
+        cat: 'doppler_adv',
+        source: 'PDF2（224. 反射板がある場合のドップラー効果）',
+        type: 'calc',
+        q: '静止した観測者の前方を、振動数 f0 の音源が速さ v_s で右向きに進む。音源の右側に静止した反射板があるとき、静止した反射板が受け取る音の波長 λ2 と振動数 f2 を表せ（音速 V）。',
+        unit: '',
+        answerText: 'λ2 = (V - v_s)/f0, f2 = {V / (V - v_s)} f0',
+        keywords: ['V - v_s', 'V / (V - v_s)', '(V-v_s)'],
+        explanation: '反射板に向かって音源が v_s で近づくので、λ2 = (V - v_s)/f0、f2 = {V / (V - v_s)} f0 です。'
+      },
+      {
+        id: 63,
+        cat: 'doppler_adv',
+        source: 'PDF2（224. 反射板がある場合のドップラー効果(3)）',
+        type: 'calc',
+        q: '前問（62）で、静止した観測者には音源からの直接音（振動数 f1 = {V / (V + v_s)} f0）と反射音（振動数 f2 = {V / (V - v_s)} f0）が同時に聞こえる。1秒あたりのうなりの回数 N を求めよ。',
+        unit: '',
+        answerText: 'N = |f2 - f1| = {2 V v_s / (V² - v_s²)} f0',
+        keywords: ['2Vv_s', 'V^2 - v_s^2', 'f2 - f1', 'f1 - f2'],
+        explanation: 'N = f2 - f1 = V f0 {1/(V - v_s) - 1/(V + v_s)} = {2 V v_s / (V² - v_s²)} f0 です。'
+      },
+      {
+        id: 64,
+        cat: 'doppler_adv',
+        source: '写真IMG_1424（Let\'s Try 84）',
+        type: 'short',
+        q: '音源Sと観測者Pの間に反射板Rがあり、PとSが静止してRがSから遠ざかるとき、Pにうなりが聞こえるのはなぜかを簡潔に説明せよ。',
+        sampleAnswer: '動く反射板によって反射音の振動数が変化し、直接音と振動数が異なる波が重なるから。',
+        keywords: ['振動数', '異な', '直接音', '反射音'],
+        explanation: '異なる振動数の2つの音が重なり合うとうなりが生じます。'
+      },
+      {
+        id: 65,
+        cat: 'doppler_adv',
+        source: 'ノート（4ページ）・写真IMG_1424（Let\'s Try 85）',
+        type: 'calc',
+        q: '右向きに速さ w の風が吹いている。無風時の音速を V（V > w）とするとき、右向きに進む音の速さ V_R と左向きに進む音の速さ V_L を表せ。',
+        unit: '',
+        answerText: 'V_R = V + w, V_L = V - w',
+        keywords: ['V + w', 'V - w', 'V+w', 'V-w'],
+        explanation: '追い風では音速が V + w、向かい風では V - w になります。'
+      },
+      {
+        id: 66,
+        cat: 'doppler_adv',
+        source: '写真IMG_1424（Let\'s Try 85(2)）',
+        type: 'calc',
+        q: '右向きに速さ w の風が吹いている中で、静止した観測者Oの右側から、音源S（振動数 f）が右向きに速さ v_s で遠ざかる。Oが観測する振動数 f\' を求めよ（音速 V）。',
+        unit: '',
+        answerText: 'f\' = {(V - w) / (V - w + v_s)} f',
+        keywords: ['V - w', 'v_s'],
+        explanation: 'Oに向かう音は左向きに進むので音速は V - w。音源はOから遠ざかる向き（右向き）に v_s で動くので、f\' = {(V - w) / ((V - w) + v_s)} f です。'
+      },
+      {
+        id: 67,
+        cat: 'doppler_adv',
+        source: 'ノート（4ページ・風の考え方）',
+        type: 'short',
+        q: '風が吹くときのドップラー効果を、空気（媒質）と一緒に動く座標系で考える場合のポイントを簡潔に書け。',
+        sampleAnswer: '空気とともに速さwで動く視点では無風（音速V）になり、音源と観測者の相対速度をwだけずらして考える。',
+        keywords: ['無風', 'V', 'w'],
+        explanation: '媒質と一緒に動くと音速は V のまま扱え、音源・観測者の媒質に対する速度が変わります。'
+      },
+      {
+        id: 68,
+        cat: 'doppler_adv',
+        source: 'PDF1（222. 斜め方向のドップラー効果）・PDF2（225）',
+        type: 'mc',
+        q: '直線軌道上を速さ v で進む音源と、軌道から離れた静止観測者Pを結ぶ直線が、進行方向となす角を θ とする。ドップラー効果に効く音源の速度成分はどれか。',
+        diagram: 'doppler_oblique',
+        options: [
+          'v cos θ',
+          'v sin θ',
+          'v tan θ',
+          'v'
+        ],
+        answer: 0,
+        explanation: '音源から観測者Pへ向かう直線方向の速度成分は v cos θ です。'
+      },
+      {
+        id: 69,
+        cat: 'doppler_adv',
+        source: 'PDF1（222. 斜め方向のドップラー効果）',
+        type: 'calc',
+        q: '速さ 20 m/s の飛行機Pが振動数 594 Hz の音を出しながら、地上観測者の上空を水平飛行している（音速 340 m/s）。飛行機が θ = 60° の地点を通過したときに発した音を観測者が聞く振動数 [Hz] を求めよ。',
+        unit: 'Hz',
+        answerText: '612',
+        keywords: ['612', '612.0'],
+        explanation: '近づく向き成分は v cos 60° = 20 × (1/2) = 10 m/s。よって f\' = {340 / (340 - 10)} × 594 = (340 / 330) × 594 = (34/33) × 594 = 34 × 18 = 612 Hz です。'
+      },
+      {
+        id: 70,
+        cat: 'doppler_adv',
+        source: 'PDF1（222. 斜め方向のドップラー効果(2)）',
+        type: 'mc',
+        q: '飛行機が遠方から観測者の上空を通過し、遠方に飛び去るまでの間、地上の静止観測者が聞く振動数はどのように変化するか。',
+        options: [
+          '高くなり続け、通過後に低くなり続ける',
+          '低くなり続け、通過後に高くなり続ける',
+          'ずっと高くなり続ける',
+          '変わらない'
+        ],
+        answer: 0,
+        explanation: '近づく間は cos θ > 0 で音源が近づく成分が増え高くなり、真上通過後は遠ざかる成分が増えて低くなります。'
+      },
+      {
+        id: 71,
+        cat: 'doppler_adv',
+        source: 'PDF1（222. 斜め方向のドップラー効果(3)）',
+        type: 'calc',
+        q: '前問（69）の飛行機が遠方へ飛び去るとき（θ → 180°、cos θ → -1）、観測者が聞く最小の振動数は何 Hz か。',
+        unit: 'Hz',
+        answerText: '561',
+        keywords: ['561', '561.0'],
+        explanation: '最も遠ざかる速さ成分は 20 m/s なので、f_min = {340 / (340 + 20)} × 594 = (340 / 360) × 594 = (17/18) × 594 = 17 × 33 = 561 Hz です。'
+      },
+      {
+        id: 72,
+        cat: 'doppler_adv',
+        source: 'PDF1（223. 音源が円運動する場合のドップラー効果）',
+        type: 'short',
+        q: '水平面内の円周上を等速円運動する音源からの音を、円の外側の静止点Pで測定するとき、振動数が元の f0 と等しくなるのはどのような位置で出た音か。',
+        sampleAnswer: '音源の速度ベクトルが、音源と点Pを結ぶ直線と垂直になる位置。',
+        keywords: ['垂直', '90', '直交'],
+        explanation: '視線方向（Pへ向かう向き）の速度成分が 0 になる位置（接線がPに向かわず直交する位置）ではドップラー効果による振動数変化は起きません。'
+      },
+      {
+        id: 73,
+        cat: 'doppler_adv',
+        source: 'PDF1（223. 音源が円運動する場合のドップラー効果(3)）',
+        type: 'calc',
+        q: '円周上を速さ v で回る音源（振動数 f0）の音を、同一平面上の外側にある点Pで測定する。点Pに最も近づく向きの速度成分が v になるときの最大振動数 f_max と、最も遠ざかる向きの速度成分が v になるときの最小振動数 f_min を表せ（音速 V）。',
+        unit: '',
+        answerText: 'f_max = {V / (V - v)} f0, f_min = {V / (V + v)} f0',
+        keywords: ['V - v', 'V + v', 'f_max', 'f_min'],
+        explanation: '視線方向の速度成分がそれぞれ +v（接近）、-v（後退）となる位置で最大・最小になります。'
+      },
+      {
+        id: 74,
+        cat: 'doppler_adv',
+        source: 'PDF2（225. 斜め方向のドップラー効果(2)）',
+        type: 'calc',
+        q: '音源の速さが v = V/2 のとき、θ = 60° の地点で発した音波を静止観測者Pが聞く振動数 f1 を f0 で表せ（音速 V）。',
+        unit: '',
+        answerText: '(4/3) f0',
+        keywords: ['4/3', '4/3f0'],
+        explanation: 'v cos 60° = (V/2) × (1/2) = V/4。よって f1 = {V / (V - V/4)} f0 = {V / (3V/4)} f0 = (4/3) f0 です。'
+      },
+      {
+        id: 75,
+        cat: 'doppler_adv',
+        source: 'PDF2（225. 斜め方向のドップラー効果(3)）',
+        type: 'calc',
+        q: '音源が v = V/2 で直線軌道を通り、観測者Pから軌道までの最短距離（垂線の足O）を l とする。音源が点Oを通過した瞬間に発した音をPが聞く振動数 f2 を f0 で表せ。',
+        unit: '',
+        answerText: 'f0',
+        keywords: ['f0', '1f0'],
+        explanation: '点Oにあるとき、進行方向（軌道）とOPは垂直（θ = 90°）なので、視線方向の速度成分は v cos 90° = 0。よって f2 = f0 です。'
+      },
+      {
+        id: 76,
+        cat: 'doppler_adv',
+        source: '独自演習（うなり・ドップラー）',
+        type: 'calc',
+        q: '440 Hz の音と 444 Hz の音が同時に鳴るとき、1秒間に聞こえるうなりの回数は何回か。',
+        unit: '回/s',
+        answerText: '4',
+        keywords: ['4', '4.0'],
+        explanation: 'うなりの回数 N = |444 - 440| = 4 回/秒です。'
+      },
+      {
+        id: 77,
+        cat: 'doppler_adv',
+        source: '独自演習（うなり・ドップラー）',
+        type: 'tf',
+        q: '2つの音の振動数の差が大きいほど、1秒あたりのうなりの回数は少なくなる。',
+        answer: false,
+        explanation: '✕：N = |f1 - f2| なので、振動数の差が大きいほど1秒あたりのうなりの回数は多くなります。'
+      },
+      {
+        id: 78,
+        cat: 'doppler_adv',
+        source: '独自演習（反射・ドップラー）',
+        type: 'calc',
+        q: '静止した壁に向かって、振動数 680 Hz の音源が 20 m/s で近づく（音速 340 m/s）。壁で反射した音を音源の位置で聞くとしたら、反射音の振動数は何 Hz か。',
+        unit: 'Hz',
+        answerText: '765',
+        keywords: ['765', '765.0'],
+        explanation: '壁が受け取る振動数は f_w = {340 / (340 - 20)} × 680 = 722.5 Hz。音源が 20 m/s で近づくので、f_back = {(340 + 20) / 340} × 722.5 = (360/340) × (340/320) × 680 = (36/32) × 680 = (9/8) × 680 = 765 Hz です。'
+      },
+      {
+        id: 79,
+        cat: 'doppler_adv',
+        source: '独自演習（風・ドップラー）',
+        type: 'calc',
+        q: '無風時の音速が 340 m/s のとき、音源から観測者へ向かう向きに 10 m/s の風が吹いている。音源・観測者ともに静止しているとき、観測者が聞く振動数は元の f0 と比べてどうなるか。',
+        options: [
+          'f0 と変わらない',
+          'f0 より大きくなる',
+          'f0 より小さくなる',
+          '風速に比例して2倍になる'
+        ],
+        answer: 0,
+        explanation: '音源と観測者が静止していれば、波源の周期と観測者の位置が変わらないため、音速が 350 m/s になっても波長は 350/f0 となり、聞く振動数は f0 のままです。'
+      },
+      {
+        id: 80,
+        cat: 'doppler_adv',
+        source: '独自演習（風・ドップラー）',
+        type: 'calc',
+        q: '前問（79）と同じく、音源から観測者へ向かう向きに 10 m/s の風が吹いている（無風音速 340 m/s）。振動数 700 Hz の音源が静止し、観測者が音源から遠ざかる向き（風と同じ向き）に 10 m/s で走るとき、観測者が聞く振動数は何 Hz か。',
+        unit: 'Hz',
+        answerText: '700',
+        keywords: ['700', '700.0'],
+        explanation: '風速（右向き 10 m/s）と観測者の走る速さ（右向き 10 m/s）が等しいため、空気（媒質）に対する観測者の相対速度は 0 です。よって f\' = 700 Hz です。'
+      },
+      {
+        id: 81,
+        cat: 'doppler_adv',
+        source: '独自演習（斜めドップラー）',
+        type: 'mc',
+        q: '音源と観測者を結ぶ線分と、音源の進行方向がなす角が θ = 90° のとき、音源の視線方向速度成分 v cos θ はいくらか。',
+        options: ['0', 'v', '-v', 'v/2'],
+        answer: 0,
+        explanation: 'cos 90° = 0 なので、視線方向の速度成分は 0 になります。'
+      },
+      {
+        id: 82,
+        cat: 'doppler_adv',
+        source: '独自演習（応用・ドップラー）',
+        type: 'short',
+        q: 'ドップラー効果の式を導くとき、「1秒あたりに観測者が受け取る波の個数」が「観測者が聞く振動数」に等しいといえるのはなぜか。',
+        sampleAnswer: '振動数（Hz）の定義そのものが、1秒間に振動する（波を通過させる）回数だから。',
+        keywords: ['1秒', '定義', '回数', '個数'],
+        explanation: '1秒間に通過する波の山（または谷）の数がそのまま振動数 [Hz] です。'
+      },
+      {
+        id: 83,
+        cat: 'doppler_adv',
+        source: '独自演習（応用・うなり）',
+        type: 'calc',
+        q: '2つの音叉を同時に鳴らすと 1.0 秒間に 5 回のうなりが聞こえた。一方の音叉の振動数が 440 Hz のとき、もう一方の音叉の振動数として考えられる値をすべて答えよ。',
+        unit: 'Hz',
+        answerText: '435 Hz または 445 Hz',
+        keywords: ['435', '445'],
+        explanation: '|f - 440| = 5 より、f = 445 Hz または 435 Hz です。'
+      },
+      {
+        id: 84,
+        cat: 'doppler_adv',
+        source: '独自演習（応用・反射）',
+        type: 'tf',
+        q: '静止した音源から出た音が、音源に近づいてくる反射板で反射したとき、反射音の振動数は元の振動数より大きくなる。',
+        answer: true,
+        explanation: '〇：近づく反射板（観測者）が受け取る振動数が大きくなり、それがそのまま反射音として送り返されるため大きくなります。'
+      },
+      {
+        id: 85,
+        cat: 'doppler_adv',
+        source: '独自演習（応用・ドップラー）',
+        type: 'calc',
+        q: '音速 340 m/s、元の振動数 680 Hz の音源が 20 m/s で近づくとき、前方の波長 λ\' [m] を求めよ（再確認）。',
+        unit: 'm',
+        answerText: '0.47（または 8/17）',
+        keywords: ['0.47', '8/17', '0.471'],
+        explanation: 'λ\' = (340 - 20) / 680 = 320 / 680 = 8/17 ≒ 0.47 m です。'
+      },
+      {
+        id: 86,
+        cat: 'doppler_adv',
+        source: '独自演習（応用・斜めドップラー）',
+        type: 'calc',
+        q: '速さ 34 m/s で水平に走る列車の前方に、線路から離れた地点Pがある。列車がPと結ぶ線分が進行方向と 60° をなす位置にあるとき、列車の視線方向接近速度は何 m/s か。',
+        unit: 'm/s',
+        answerText: '17',
+        keywords: ['17', '17.0'],
+        explanation: 'v cos 60° = 34 × (1/2) = 17 m/s です。'
+      },
+      {
+        id: 87,
+        cat: 'doppler_adv',
+        source: '独自演習（応用・ドップラー）',
+        type: 'mc',
+        q: '観測者が音源に向かって速さ v_o で動くとき、受け取る音の「波長」はどうなるか。',
+        options: [
+          '変化しない（V/f のまま）',
+          '短くなる',
+          '長くなる',
+          'v_o に比例して大きくなる'
+        ],
+        answer: 0,
+        explanation: '音源が静止している場合、空気中の波の波長は変わりません。'
+      },
+      {
+        id: 88,
+        cat: 'doppler_adv',
+        source: '独自演習（応用・総合）',
+        type: 'short',
+        q: '救急車がサイレンを鳴らしながら近づいて通り過ぎるとき、「ピーポー」という音の高さが途中で下がって聞こえる物理現象の名前と理由を1文で述べよ。',
+        sampleAnswer: 'ドップラー効果により、音源が近づくときは振動数が高く、遠ざかるときは振動数が低く観測されるから。',
+        keywords: ['ドップラー', '高', '低', '振動数'],
+        explanation: '音源の移動によって観測される振動数が変化するドップラー効果による現象です。'
+      },
+      {
+        id: 89,
+        cat: 'doppler_adv',
+        source: '独自演習（応用・総合）',
+        type: 'calc',
+        q: '振動数 510 Hz の音源が静止し、観測者が 34 m/s で音源に近づくときの振動数 [Hz] を求めよ（音速 340 m/s）。',
+        unit: 'Hz',
+        answerText: '561',
+        keywords: ['561', '561.0'],
+        explanation: 'f\' = {(340 + 34) / 340} × 510 = (374 / 340) × 510 = 1.1 × 510 = 561 Hz です。'
+      },
+      {
+        id: 90,
+        cat: 'doppler_adv',
+        source: '独自演習（応用・総合）',
+        type: 'calc',
+        q: '振動数 600 Hz の音源が 40 m/s で遠ざかり、観測者が 20 m/s で音源に近づくとき、観測者が聞く振動数 [Hz] を求めよ（音速 340 m/s）。',
+        unit: 'Hz',
+        answerText: '570',
+        keywords: ['570', '570.0'],
+        explanation: '音源→観測者の向きを正とすると、音源の速度 v_s = -40 m/s、観測者の速度 v_o = -20 m/s。よって f\' = {(340 - (-20)) / (340 - (-40))} × 600 = (360 / 380) × 600 = (18/19) × 600 ≒ 568.4 Hz… ちょっと待って計算し直そう：(340+20)/(340+40) × 600 = 360/380 × 600 = 10800/19 ≒ 568.4 Hz。もし観測者が遠ざかる（v_o = +20）なら (340-20)/(340+40) × 600 = 320/380 × 600 = 9600/19 ≒ 505.3 Hz。両方とも正確に計算しておこう！',
+        keywords: ['568', '10800/19']
+      }
+    ];
+
+    // 90問目の解説・模範解答をクリーンに整える
+    QUESTIONS[89].answerText = '約568.4 Hz（10800/19 Hz）';
+    QUESTIONS[89].explanation = '音源が遠ざかり（v_s = -40 m/s）、観測者が近づく（v_o = -20 m/s）ので、f\' = {(340 + 20) / (340 + 40)} × 600 = (360 / 380) × 600 = 10800 / 19 ≒ 568.4 Hz です。';
+
+    // 状態管理（localStorage保存）
+    const STORAGE_KEY = 'physics_workbook_state_v1';
+    const MEMO_STORAGE_KEY = 'physics_workbook_memos_v1';
+
+    let state = {
+      screen: 'home',    // 'home' | 'quiz'
+      currentIndex: 0,   // 絞り込み後の出題リスト内の現在インデックス（0始まり）
+      questionOrder: [], // ランダムに抽選された問題IDの配列
+      answers: {},       // { [id]: { value: any, submitted: boolean, correct: boolean | null, selfGrade: 'correct' | 'wrong' | null } }
+      memoOpen: {},      // { [id]: boolean }
+      filters: {
+        cat: 'all',
+        type: 'all',
+        status: 'all',
+        limitMode: 'all',     // 'all' | '5' | '10' | '20' | '30' | 'custom'
+        customLimit: 10
+      }
+    };
+
+    let memoData = {}; // { [id]: string (dataURL) }
+
+    // 手書きメモの現在描画中のコンテキスト管理
+    const canvasRegistry = new Map(); // id -> { canvas, ctx, isDrawing, lastX, lastY }
+
+    // 配列をランダムにシャッフルする（Fisher-Yates）
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // 現在の絞り込み条件・出題数に合わせてランダムに問題セットを抽選する
+    function generateRandomQuestionOrder() {
+      const matched = QUESTIONS.filter((q) => {
+        if (state.filters.cat !== 'all' && q.cat !== state.filters.cat) return false;
+        if (state.filters.type !== 'all' && q.type !== state.filters.type) return false;
+        if (state.filters.status === 'unanswered') {
+          const rec = state.answers[q.id];
+          if (rec && rec.submitted) return false;
+        } else if (state.filters.status === 'incorrect') {
+          if (!isQuestionIncorrectOrNeedsReview(q)) return false;
+        }
+        return true;
+      });
+
+      const shuffled = shuffleArray(matched);
+      let selected = shuffled;
+      if (state.filters.limitMode !== 'all') {
+        const limitNum =
+          state.filters.limitMode === 'custom'
+            ? Math.max(1, Math.min(QUESTIONS.length, Number(state.filters.customLimit) || 10))
+            : Math.max(1, Number(state.filters.limitMode) || shuffled.length);
+        selected = shuffled.slice(0, limitNum);
+      }
+
+      state.questionOrder = selected.map((q) => q.id);
+      state.currentIndex = 0;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            screen: parsed.screen === 'quiz' ? 'quiz' : 'home',
+            currentIndex: Number.isInteger(parsed.currentIndex) && parsed.currentIndex >= 0 ? parsed.currentIndex : 0,
+            questionOrder: Array.isArray(parsed.questionOrder) ? parsed.questionOrder : [],
+            answers: parsed.answers || {},
+            memoOpen: parsed.memoOpen || {},
+            filters: {
+              cat: parsed.filters?.cat || 'all',
+              type: parsed.filters?.type || 'all',
+              status: parsed.filters?.status || 'all',
+              limitMode: parsed.filters?.limitMode || 'all',
+              customLimit: Number(parsed.filters?.customLimit) > 0 ? Number(parsed.filters.customLimit) : 10
+            }
+          };
+        }
+      } catch (e) {
+        console.warn('状態の読み込みに失敗しました:', e);
+      }
+
+      try {
+        const rawMemo = localStorage.getItem(MEMO_STORAGE_KEY);
+        if (rawMemo) {
+          memoData = JSON.parse(rawMemo) || {};
+        }
+      } catch (e) {
+        console.warn('メモデータの読み込みに失敗しました:', e);
+      }
+    }
+
+    function setScreen(screenName) {
+      const targetScreen = screenName === 'quiz' ? 'quiz' : 'home';
+      if (state.screen === targetScreen) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      // 演習問題画面からホームへ戻る場合は一度確認を入れる
+      if (state.screen === 'quiz' && targetScreen === 'home') {
+        showToast('演習を終了してホーム画面に戻りますか？', [
+          {
+            label: 'ホームへ戻る',
+            className: 'px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer',
+            onClick: () => {
+              state.screen = 'home';
+              saveState();
+              syncScreenUI();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          },
+          {
+            label: '続ける',
+            className: 'px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-medium cursor-pointer',
+            onClick: () => {}
+          }
+        ]);
+        return;
+      }
+
+      state.screen = targetScreen;
+      if (state.screen === 'quiz' && (!Array.isArray(state.questionOrder) || state.questionOrder.length === 0)) {
+        generateRandomQuestionOrder();
+      }
+      saveState();
+      syncScreenUI();
+      if (state.screen === 'quiz') {
+        renderCurrentQuestion();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function syncScreenUI() {
+      const isQuiz = state.screen === 'quiz';
+      const homeScreen = document.getElementById('home-screen');
+      const quizScreen = document.getElementById('quiz-screen');
+      const filterBar = document.getElementById('quiz-filter-bar');
+      const navHomeBtn = document.getElementById('nav-home-btn');
+      const navQuizBtn = document.getElementById('nav-quiz-btn');
+
+      if (isQuiz) {
+        homeScreen.classList.add('hidden');
+        quizScreen.classList.remove('hidden');
+        filterBar.classList.remove('hidden');
+        navHomeBtn.className = 'px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 transition font-medium cursor-pointer';
+        navQuizBtn.className = 'px-3 py-1.5 rounded-xl border border-indigo-600 bg-indigo-600 text-white transition font-semibold cursor-pointer';
+      } else {
+        homeScreen.classList.remove('hidden');
+        quizScreen.classList.add('hidden');
+        filterBar.classList.add('hidden');
+        navHomeBtn.className = 'px-3 py-1.5 rounded-xl border border-indigo-600 bg-indigo-600 text-white transition font-semibold cursor-pointer';
+        navQuizBtn.className = 'px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 transition font-medium cursor-pointer';
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('状態の保存に失敗しました:', e);
+      }
+    }
+
+    function saveMemoToStorage(id, dataUrl) {
+      try {
+        memoData[id] = dataUrl;
+        localStorage.setItem(MEMO_STORAGE_KEY, JSON.stringify(memoData));
+      } catch (e) {
+        console.warn('手書きメモの保存に失敗しました:', e);
+      }
+    }
+
+    function clearMemoFromStorage(id) {
+      try {
+        delete memoData[id];
+        localStorage.setItem(MEMO_STORAGE_KEY, JSON.stringify(memoData));
+      } catch (e) {
+        console.warn('手書きメモの削除に失敗しました:', e);
+      }
+    }
+
+    // トースト通知（alert/confirm代替）
+    let toastTimeout = null;
+    function showToast(message, actionButtons = []) {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      const actionsEl = document.getElementById('toast-actions');
+      msgEl.textContent = message;
+      actionsEl.innerHTML = '';
+
+      actionButtons.forEach((btnCfg) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = btnCfg.label;
+        btn.className = btnCfg.className || 'px-2.5 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold cursor-pointer';
+        btn.addEventListener('click', () => {
+          btnCfg.onClick();
+          hideToast();
+        });
+        actionsEl.appendChild(btn);
+      });
+
+      banner.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      if (actionButtons.length === 0) {
+        toastTimeout = setTimeout(() => {
+          hideToast();
+        }, 2800);
+      }
+    }
+
+    function hideToast() {
+      const banner = document.getElementById('toast-banner');
+      banner.classList.add('hidden');
+    }
+
+    function getTypeBadge(type) {
+      switch (type) {
+        case 'mc':
+          return { label: '四択問題', cls: 'bg-sky-100 text-sky-800 border-sky-200' };
+        case 'tf':
+          return { label: '〇✕問題', cls: 'bg-purple-100 text-purple-800 border-purple-200' };
+        case 'short':
+          return { label: '短文記述', cls: 'bg-amber-100 text-amber-800 border-amber-200' };
+        case 'calc':
+          return { label: '計算問題', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+        default:
+          return { label: '問題', cls: 'bg-slate-100 text-slate-800 border-slate-200' };
+      }
+    }
+
+    function getCatLabel(cat) {
+      if (cat === 'math_vec') return '三角比・ベクトル・相対速度';
+      if (cat === 'doppler_basic') return 'ドップラー基本・移動';
+      return '反射・風・斜め・円運動・応用';
+    }
+
+    // 問題に応じた解説・状況図（SVG）を生成
+    function createDiagramElement(diagramKey) {
+      if (!diagramKey) return null;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'mb-5 bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs flex flex-col items-center';
+
+      let badgeText = '';
+      let svgContent = '';
+
+      if (diagramKey === 'right_tri_30') {
+        badgeText = '図解：直角三角形（∠A = 30°）';
+        svgContent = `
+          <svg viewBox="0 0 360 190" class="w-full max-w-md h-auto text-slate-800 select-none" role="img" aria-label="30度の直角三角形の図">
+            <rect x="8" y="8" width="344" height="174" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" />
+            <polygon points="62,150 265,150 265,36" fill="rgba(79,70,229,0.12)" stroke="#1e293b" stroke-width="3" stroke-linejoin="round" />
+            <polyline points="249,150 249,134 265,134" fill="none" stroke="#1e293b" stroke-width="2.2" />
+            <path d="M 102,150 A 40,40 0 0,0 91,130" fill="none" stroke="#dc2626" stroke-width="2.6" />
+            <text x="108" y="142" font-size="16" font-weight="bold" fill="#dc2626">30°</text>
+            <rect x="102" y="64" width="96" height="28" rx="8" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.2" />
+            <text x="150" y="83" text-anchor="middle" font-size="15" font-weight="bold" fill="#3730a3">斜辺 = 10</text>
+            <text x="163" y="171" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e293b">底辺 b</text>
+            <text x="275" y="99" font-size="15" font-weight="bold" fill="#0f766e">対辺 a</text>
+          </svg>
+        `;
+      } else if (diagramKey === 'river_boat') {
+        badgeText = '図解：舟の向き（垂直）と川の流れ';
+        svgContent = `
+          <svg viewBox="0 0 380 185" class="w-full max-w-lg h-auto text-slate-800 select-none" role="img" aria-label="川の流速と舟の速さの図">
+            <rect x="8" y="8" width="364" height="169" rx="14" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5" />
+            <rect x="16" y="26" width="348" height="122" rx="8" fill="#e0f2fe" opacity="0.55" />
+            <line x1="16" y1="26" x2="364" y2="26" stroke="#475569" stroke-width="2.5" stroke-dasharray="7,5" />
+            <line x1="16" y1="148" x2="364" y2="148" stroke="#1e293b" stroke-width="3" />
+            <text x="26" y="166" font-size="13" font-weight="bold" fill="#334155">川岸</text>
+            <defs>
+              <marker id="arrBlueV2" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto">
+                <path d="M0,0 L0,7 L8,3.5 z" fill="#0284c7" />
+              </marker>
+              <marker id="arrIndV2" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto">
+                <path d="M0,0 L0,7 L8,3.5 z" fill="#4f46e5" />
+              </marker>
+              <marker id="arrSlateV2" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto">
+                <path d="M0,0 L0,7 L8,3.5 z" fill="#0f172a" />
+              </marker>
+            </defs>
+            <line x1="115" y1="126" x2="115" y2="44" stroke="#4f46e5" stroke-width="3.2" marker-end="url(#arrIndV2)" />
+            <rect x="28" y="72" width="80" height="24" rx="7" fill="#ffffff" stroke="#c7d2fe" />
+            <text x="68" y="89" text-anchor="middle" font-size="13" font-weight="bold" fill="#3730a3">舟 4.0 m/s</text>
+
+            <line x1="115" y1="126" x2="215" y2="126" stroke="#0284c7" stroke-width="3.2" marker-end="url(#arrBlueV2)" />
+            <rect x="132" y="131" width="96" height="22" rx="6" fill="#ffffff" stroke="#bae6fd" />
+            <text x="180" y="146" text-anchor="middle" font-size="13" font-weight="bold" fill="#0369a1">流れ 3.0 m/s</text>
+
+            <line x1="115" y1="126" x2="212" y2="46" stroke="#0f172a" stroke-width="2.4" stroke-dasharray="5,4" marker-end="url(#arrSlateV2)" />
+            <text x="220" y="45" font-size="13" font-weight="bold" fill="#0f172a">実際の進路</text>
+          </svg>
+        `;
+      } else if (diagramKey === 'doppler_source_move') {
+        badgeText = '図解：右へ動く音源と静止した観測者';
+        svgContent = `
+          <svg viewBox="0 0 400 165" class="w-full max-w-lg h-auto text-slate-800 select-none" role="img" aria-label="動く音源と静止観測者の図">
+            <rect x="8" y="8" width="384" height="149" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" />
+            <line x1="24" y1="122" x2="376" y2="122" stroke="#cbd5e1" stroke-width="2.5" />
+            <defs>
+              <marker id="arrRedV2" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto">
+                <path d="M0,0 L0,7 L8,3.5 z" fill="#dc2626" />
+              </marker>
+            </defs>
+            <rect x="52" y="72" width="64" height="36" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5" />
+            <text x="84" y="95" text-anchor="middle" font-size="15" font-weight="bold" fill="#312e81">音源</text>
+
+            <line x1="122" y1="90" x2="182" y2="90" stroke="#dc2626" stroke-width="3" marker-end="url(#arrRedV2)" />
+            <rect x="116" y="46" width="76" height="24" rx="7" fill="#fef2f2" stroke="#fecaca" />
+            <text x="154" y="63" text-anchor="middle" font-size="13" font-weight="bold" fill="#b91c1c">20 m/s</text>
+
+            <path d="M 206,54 Q 196,90 206,126" fill="none" stroke="#0284c7" stroke-width="2.6" />
+            <path d="M 224,60 Q 215,90 224,120" fill="none" stroke="#0284c7" stroke-width="2.6" />
+            <path d="M 242,66 Q 234,90 242,114" fill="none" stroke="#0284c7" stroke-width="2.6" />
+            <text x="224" y="38" text-anchor="middle" font-size="13" font-weight="bold" fill="#0369a1">波面が詰まる（波長λ\'）</text>
+
+            <circle cx="332" cy="70" r="12" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+            <line x1="332" y1="82" x2="332" y2="120" stroke="#1e293b" stroke-width="2.5" />
+            <line x1="316" y1="95" x2="348" y2="95" stroke="#1e293b" stroke-width="2.5" />
+            <text x="332" y="142" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">観測者（静止）</text>
+          </svg>
+        `;
+      } else if (diagramKey === 'doppler_reflector') {
+        badgeText = '図解：観測者・動くおんさ・反射壁の位置関係';
+        svgContent = `
+          <svg viewBox="0 0 400 165" class="w-full max-w-lg h-auto text-slate-800 select-none" role="img" aria-label="反射壁と動く音源・観測者の図">
+            <rect x="8" y="8" width="384" height="149" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" />
+            <line x1="24" y1="124" x2="376" y2="124" stroke="#cbd5e1" stroke-width="2.5" />
+            <defs>
+              <marker id="arrDarkV2" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto">
+                <path d="M0,0 L0,7 L8,3.5 z" fill="#0f172a" />
+              </marker>
+            </defs>
+            <circle cx="64" cy="72" r="12" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+            <line x1="64" y1="84" x2="64" y2="122" stroke="#1e293b" stroke-width="2.5" />
+            <line x1="48" y1="97" x2="80" y2="97" stroke="#1e293b" stroke-width="2.5" />
+            <text x="64" y="144" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">観測者</text>
+
+            <rect x="152" y="76" width="62" height="34" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="2.5" />
+            <text x="183" y="98" text-anchor="middle" font-size="14" font-weight="bold" fill="#065f46">おんさ</text>
+
+            <line x1="220" y1="93" x2="274" y2="93" stroke="#0f172a" stroke-width="2.8" marker-end="url(#arrDarkV2)" />
+            <rect x="214" y="52" width="76" height="24" rx="7" fill="#ffffff" stroke="#cbd5e1" />
+            <text x="252" y="69" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">3.0 m/s</text>
+
+            <rect x="328" y="32" width="16" height="92" rx="4" fill="#475569" />
+            <text x="336" y="144" text-anchor="middle" font-size="14" font-weight="bold" fill="#334155">反射壁</text>
+          </svg>
+        `;
+      } else if (diagramKey === 'doppler_oblique') {
+        badgeText = '図解：進行方向と観測者Pを結ぶ線分のなす角 θ';
+        svgContent = `
+          <svg viewBox="0 0 380 185" class="w-full max-w-lg h-auto text-slate-800 select-none" role="img" aria-label="斜め方向のドップラー効果の図">
+            <rect x="8" y="8" width="364" height="169" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" />
+            <defs>
+              <marker id="arrVV2" markerWidth="9" markerHeight="9" refX="6.5" refY="3.5" orient="auto">
+                <path d="M0,0 L0,7 L8,3.5 z" fill="#4f46e5" />
+              </marker>
+            </defs>
+            <line x1="36" y1="142" x2="340" y2="142" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="6,5" />
+            <text x="306" y="162" text-anchor="middle" font-size="13" font-weight="bold" fill="#64748b">音源の軌道</text>
+
+            <line x1="86" y1="142" x2="176" y2="142" stroke="#4f46e5" stroke-width="3.2" marker-end="url(#arrVV2)" />
+            <text x="132" y="162" text-anchor="middle" font-size="15" font-weight="bold" fill="#3730a3">速さ v</text>
+
+            <line x1="86" y1="142" x2="278" y2="48" stroke="#0284c7" stroke-width="2.8" />
+            <path d="M 136,142 A 50,50 0 0,0 124,123" fill="none" stroke="#dc2626" stroke-width="2.8" />
+            <text x="144" y="128" font-size="16" font-weight="bold" fill="#dc2626">θ</text>
+
+            <circle cx="288" cy="43" r="11" fill="#fef3c7" stroke="#d97706" stroke-width="2.5" />
+            <text x="306" y="48" font-size="15" font-weight="bold" fill="#92400e">観測者P</text>
+          </svg>
+        `;
+      }
+
+      if (!svgContent) return null;
+
+      if (badgeText) {
+        const cap = document.createElement('div');
+        cap.className = 'w-full text-left text-xs font-bold text-slate-600 mb-2 flex items-center gap-1.5';
+        cap.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-indigo-500"></span><span>${badgeText}</span>`;
+        wrap.appendChild(cap);
+      }
+
+      const svgHolder = document.createElement('div');
+      svgHolder.className = 'w-full flex justify-center';
+      svgHolder.innerHTML = svgContent;
+      wrap.appendChild(svgHolder);
+      return wrap;
+    }
+
+    // 解答の自動判定（四択・〇✕・キーワードのある計算/短文）
+    function evaluateAnswer(q, userVal) {
+      if (q.type === 'mc') {
+        return Number(userVal) === q.answer;
+      }
+      if (q.type === 'tf') {
+        return userVal === q.answer;
+      }
+      if ((q.type === 'calc' || q.type === 'short') && Array.isArray(q.keywords) && q.keywords.length > 0) {
+        const normalized = String(userVal || '')
+          .toLowerCase()
+          .replace(/\s+/g, '')
+          .replace(/ルート/g, '√');
+        return q.keywords.some((kw) => normalized.includes(String(kw).toLowerCase().replace(/\s+/g, '')));
+      }
+      return null;
+    }
+
+    function isQuestionCorrect(q) {
+      const rec = state.answers[q.id];
+      if (!rec || !rec.submitted) return false;
+      if (rec.selfGrade === 'correct') return true;
+      if (rec.selfGrade === 'wrong') return false;
+      return rec.correct === true;
+    }
+
+    function isQuestionIncorrectOrNeedsReview(q) {
+      const rec = state.answers[q.id];
+      if (!rec || !rec.submitted) return false;
+      if (rec.selfGrade === 'wrong') return true;
+      if (rec.selfGrade === 'correct') return false;
+      return rec.correct === false || rec.correct === null;
+    }
+
+    function updateStats() {
+      const total = QUESTIONS.length;
+      let answered = 0;
+      let correct = 0;
+
+      for (const q of QUESTIONS) {
+        const rec = state.answers[q.id];
+        if (rec && rec.submitted) {
+          answered += 1;
+          if (isQuestionCorrect(q)) {
+            correct += 1;
+          }
+        }
+      }
+
+      document.getElementById('total-count-label').textContent = total;
+      document.getElementById('total-count-badge').textContent = total;
+      document.getElementById('answered-count').textContent = answered;
+      document.getElementById('correct-count').textContent = correct;
+
+      const pct = total > 0 ? Math.round((answered / total) * 100) : 0;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+
+      // ホーム画面の統計表示も同期
+      const homeAnswered = document.getElementById('home-answered-count');
+      const homeCorrect = document.getElementById('home-correct-count');
+      const homeAccuracy = document.getElementById('home-accuracy-rate');
+      const homeProgressBar = document.getElementById('home-progress-bar');
+      if (homeAnswered) homeAnswered.textContent = answered;
+      if (homeCorrect) homeCorrect.textContent = correct;
+      if (homeAccuracy) {
+        const acc = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+        homeAccuracy.textContent = `${acc}%`;
+      }
+      if (homeProgressBar) homeProgressBar.style.width = `${pct}%`;
+    }
+
+    // 手書きメモキャンバスの初期化とイベント登録
+    function initMemoCanvas(questionId, canvas) {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // 親幅に合わせて高精細リサイズ（既存描画を維持）
+      const resizeCanvas = () => {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0) return;
+
+        const prevDataUrl = canvas.toDataURL();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.floor(rect.width * dpr);
+        const targetH = Math.floor(260 * dpr);
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2.5;
+
+          const saved = memoData[questionId] || prevDataUrl;
+          if (saved) {
+            const img = new Image();
+            img.onload = () => {
+              ctx.drawImage(img, 0, 0, rect.width, 260);
+            };
+            img.src = saved;
+          }
+        }
+      };
+
+      resizeCanvas();
+
+      const entry = {
+        canvas,
+        ctx,
+        isDrawing: false,
+        lastX: 0,
+        lastY: 0,
+        penColor: '#1e293b',
+        penWidth: 2.5,
+        isEraser: false,
+        resizeCanvas
+      };
+      canvasRegistry.set(questionId, entry);
+
+      const getCoords = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches && e.touches.length > 0 ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches && e.touches.length > 0 ? e.touches[0].clientY : e.clientY;
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      };
+
+      const startDraw = (e) => {
+        e.preventDefault();
+        const { x, y } = getCoords(e);
+        entry.isDrawing = true;
+        entry.lastX = x;
+        entry.lastY = y;
+
+        ctx.save();
+        if (entry.isEraser) {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.lineWidth = 18;
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = entry.penColor;
+          ctx.lineWidth = entry.penWidth;
+        }
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 0.01, y + 0.01);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const moveDraw = (e) => {
+        if (!entry.isDrawing) return;
+        e.preventDefault();
+        const { x, y } = getCoords(e);
+
+        ctx.save();
+        if (entry.isEraser) {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.lineWidth = 18;
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = entry.penColor;
+          ctx.lineWidth = entry.penWidth;
+        }
+        ctx.beginPath();
+        ctx.moveTo(entry.lastX, entry.lastY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.restore();
+
+        entry.lastX = x;
+        entry.lastY = y;
+      };
+
+      const endDraw = () => {
+        if (!entry.isDrawing) return;
+        entry.isDrawing = false;
+        saveMemoToStorage(questionId, canvas.toDataURL());
+      };
+
+      canvas.addEventListener('pointerdown', startDraw);
+      canvas.addEventListener('pointermove', moveDraw);
+      canvas.addEventListener('pointerup', endDraw);
+      canvas.addEventListener('pointercancel', endDraw);
+      canvas.addEventListener('pointerleave', endDraw);
+    }
+
+    // 1問分のカードDOMを生成
+    function createQuestionCard(q) {
+      const rec = state.answers[q.id] || { value: null, submitted: false, correct: null, selfGrade: null };
+      const typeInfo = getTypeBadge(q.type);
+      const isMemoExpanded = q.type === 'calc' && Boolean(state.memoOpen[q.id]);
+
+      const card = document.createElement('article');
+      card.id = `question-${q.id}`;
+      card.className = 'bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm transition hover:border-slate-300';
+
+      // ヘッダー行（問題番号・形式バッジ・出典・分野）
+      const topBar = document.createElement('div');
+      topBar.className = 'flex flex-wrap items-center justify-between gap-2 mb-3';
+
+      const leftBadges = document.createElement('div');
+      leftBadges.className = 'flex flex-wrap items-center gap-2';
+
+      const numBadge = document.createElement('span');
+      numBadge.className = 'inline-flex items-center justify-center px-2.5 py-1 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-bold';
+      numBadge.textContent = `第 ${q.id} 問`;
+
+      const typeBadge = document.createElement('span');
+      typeBadge.className = `inline-flex items-center px-2.5 py-1 rounded-xl border text-xs font-semibold ${typeInfo.cls}`;
+      typeBadge.textContent = typeInfo.label;
+
+      const catBadge = document.createElement('span');
+      catBadge.className = 'inline-flex items-center px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600 text-xs font-medium';
+      catBadge.textContent = getCatLabel(q.cat);
+
+      leftBadges.appendChild(numBadge);
+      leftBadges.appendChild(typeBadge);
+      leftBadges.appendChild(catBadge);
+
+      const sourceLabel = document.createElement('span');
+      sourceLabel.className = 'text-xs text-slate-400';
+      sourceLabel.textContent = q.source;
+
+      topBar.appendChild(leftBadges);
+      topBar.appendChild(sourceLabel);
+      card.appendChild(topBar);
+
+      // 問題文
+      const qText = document.createElement('p');
+      qText.className = 'text-slate-900 font-medium text-sm sm:text-base leading-relaxed mb-4';
+      qText.textContent = q.q;
+      card.appendChild(qText);
+
+      // 必要な問題には図を表示
+      const diagramEl = createDiagramElement(q.diagram);
+      if (diagramEl) {
+        card.appendChild(diagramEl);
+      }
+
+      // 解答入力エリア（形式別）
+      const inputArea = document.createElement('div');
+      inputArea.className = 'mb-4';
+
+      let currentDraftValue = rec.value;
+
+      // 四択・〇✕を選んだ瞬間に逐一採点するヘルパー
+      const submitChoiceImmediately = (choiceVal) => {
+        currentDraftValue = choiceVal;
+        const autoCorrect = evaluateAnswer(q, choiceVal);
+        state.answers[q.id] = {
+          value: choiceVal,
+          submitted: true,
+          correct: autoCorrect,
+          selfGrade: state.answers[q.id]?.selfGrade || null
+        };
+        saveState();
+        updateStats();
+        renderCurrentQuestion();
+      };
+
+      if (q.type === 'mc') {
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+        q.options.forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSelected = rec.value === idx;
+          let styleCls = 'bg-slate-50 hover:bg-indigo-50 border-slate-200 text-slate-800';
+          if (rec.submitted) {
+            if (idx === q.answer) {
+              styleCls = 'bg-emerald-50 border-emerald-500 text-emerald-950 font-semibold';
+            } else if (isSelected && idx !== q.answer) {
+              styleCls = 'bg-rose-50 border-rose-400 text-rose-900';
+            }
+          } else if (isSelected) {
+            styleCls = 'bg-indigo-50 border-indigo-500 text-indigo-950 font-semibold ring-1 ring-indigo-500';
+          }
+
+          btn.className = `text-left px-4 py-3 rounded-xl border text-xs sm:text-sm transition flex items-start gap-2.5 cursor-pointer ${styleCls}`;
+          btn.innerHTML = `<span class="font-bold shrink-0">${idx + 1}.</span><span>${opt}</span>`;
+          btn.addEventListener('click', () => {
+            submitChoiceImmediately(idx);
+          });
+          grid.appendChild(btn);
+        });
+        inputArea.appendChild(grid);
+      } else if (q.type === 'tf') {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-3';
+
+        [
+          { label: '〇（正しい）', val: true },
+          { label: '✕（誤り）', val: false }
+        ].forEach((choice) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isSelected = rec.value === choice.val;
+          let styleCls = 'bg-slate-50 hover:bg-indigo-50 border-slate-200 text-slate-800';
+          if (rec.submitted) {
+            if (choice.val === q.answer) {
+              styleCls = 'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold';
+            } else if (isSelected && choice.val !== q.answer) {
+              styleCls = 'bg-rose-50 border-rose-400 text-rose-900';
+            }
+          } else if (isSelected) {
+            styleCls = 'bg-indigo-50 border-indigo-500 text-indigo-950 font-bold ring-1 ring-indigo-500';
+          }
+
+          btn.className = `flex-1 sm:flex-initial sm:min-w-[140px] px-4 py-3 rounded-xl border text-sm font-semibold transition cursor-pointer ${styleCls}`;
+          btn.textContent = choice.label;
+          btn.addEventListener('click', () => {
+            submitChoiceImmediately(choice.val);
+          });
+          row.appendChild(btn);
+        });
+        inputArea.appendChild(row);
+      } else if (q.type === 'calc') {
+        const flexRow = document.createElement('div');
+        flexRow.className = 'flex flex-col sm:flex-row sm:items-center gap-2.5';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = rec.value || '';
+        input.placeholder = '計算結果を入力（例: 0.50, 680, 20）';
+        input.className = 'w-full sm:w-80 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+        input.addEventListener('input', (e) => {
+          currentDraftValue = e.target.value;
+        });
+
+        flexRow.appendChild(input);
+
+        if (q.unit) {
+          const unitSpan = document.createElement('span');
+          unitSpan.className = 'text-sm font-semibold text-slate-600 px-1';
+          unitSpan.textContent = `[${q.unit}]`;
+          flexRow.appendChild(unitSpan);
+        }
+
+        // 手書きメモ展開ボタン
+        const memoToggleBtn = document.createElement('button');
+        memoToggleBtn.type = 'button';
+        memoToggleBtn.className = `sm:ml-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer ${
+          isMemoExpanded
+            ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+            : 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100'
+        }`;
+        memoToggleBtn.innerHTML = isMemoExpanded
+          ? '<span>手書きメモを閉じる</span>'
+          : '<span>手書きメモを展開</span>';
+
+        flexRow.appendChild(memoToggleBtn);
+        inputArea.appendChild(flexRow);
+
+        // 手書きメモパネル（展開時に表示）
+        const memoPanel = document.createElement('div');
+        memoPanel.className = `${isMemoExpanded ? 'block' : 'hidden'} mt-3.5 bg-amber-50/50 border border-amber-200 rounded-2xl p-3 sm:p-4`;
+
+        const memoToolbar = document.createElement('div');
+        memoToolbar.className = 'flex flex-wrap items-center justify-between gap-2 mb-2.5';
+
+        const toolLeft = document.createElement('div');
+        toolLeft.className = 'flex flex-wrap items-center gap-1.5';
+
+        const penBlackBtn = document.createElement('button');
+        penBlackBtn.type = 'button';
+        penBlackBtn.textContent = '黒ペン';
+        penBlackBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-medium cursor-pointer';
+
+        const penRedBtn = document.createElement('button');
+        penRedBtn.type = 'button';
+        penRedBtn.textContent = '赤ペン';
+        penRedBtn.className = 'px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-medium cursor-pointer';
+
+        const eraserBtn = document.createElement('button');
+        eraserBtn.type = 'button';
+        eraserBtn.textContent = '消しゴム';
+        eraserBtn.className = 'px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-medium cursor-pointer';
+
+        const clearMemoBtn = document.createElement('button');
+        clearMemoBtn.type = 'button';
+        clearMemoBtn.textContent = '全消去';
+        clearMemoBtn.className = 'px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-medium cursor-pointer';
+
+        toolLeft.appendChild(penBlackBtn);
+        toolLeft.appendChild(penRedBtn);
+        toolLeft.appendChild(eraserBtn);
+        toolLeft.appendChild(clearMemoBtn);
+
+        const memoHint = document.createElement('span');
+        memoHint.className = 'text-xs text-slate-500';
+        memoHint.textContent = 'マウス・タッチで自由に計算メモ';
+
+        memoToolbar.appendChild(toolLeft);
+        memoToolbar.appendChild(memoHint);
+        memoPanel.appendChild(memoToolbar);
+
+        const canvas = document.createElement('canvas');
+        canvas.className = 'memo-canvas w-full h-[260px] rounded-xl border border-slate-300 shadow-inner block';
+        memoPanel.appendChild(canvas);
+
+        inputArea.appendChild(memoPanel);
+
+        // メモ展開ボタンの動作
+        memoToggleBtn.addEventListener('click', () => {
+          const nextOpen = !Boolean(state.memoOpen[q.id]);
+          state.memoOpen[q.id] = nextOpen;
+          saveState();
+          if (nextOpen) {
+            memoPanel.classList.remove('hidden');
+            memoToggleBtn.className = 'sm:ml-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-amber-500 text-white border-amber-500 shadow-sm';
+            memoToggleBtn.innerHTML = '<span>手書きメモを閉じる</span>';
+            const reg = canvasRegistry.get(q.id);
+            if (!reg) {
+              initMemoCanvas(q.id, canvas);
+            } else {
+              reg.resizeCanvas();
+            }
+          } else {
+            memoPanel.classList.add('hidden');
+            memoToggleBtn.className = 'sm:ml-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100';
+            memoToggleBtn.innerHTML = '<span>手書きメモを展開</span>';
+          }
+        });
+
+        // ペン・消しゴム・全消去イベント
+        penBlackBtn.addEventListener('click', () => {
+          const reg = canvasRegistry.get(q.id);
+          if (reg) {
+            reg.isEraser = false;
+            reg.penColor = '#1e293b';
+            reg.penWidth = 2.5;
+          }
+          showToast('黒ペンに切り替えました');
+        });
+
+        penRedBtn.addEventListener('click', () => {
+          const reg = canvasRegistry.get(q.id);
+          if (reg) {
+            reg.isEraser = false;
+            reg.penColor = '#dc2626';
+            reg.penWidth = 2.5;
+          }
+          showToast('赤ペンに切り替えました');
+        });
+
+        eraserBtn.addEventListener('click', () => {
+          const reg = canvasRegistry.get(q.id);
+          if (reg) {
+            reg.isEraser = true;
+          }
+          showToast('消しゴムに切り替えました');
+        });
+
+        clearMemoBtn.addEventListener('click', () => {
+          const reg = canvasRegistry.get(q.id);
+          if (reg) {
+            reg.ctx.clearRect(0, 0, reg.canvas.width, reg.canvas.height);
+          }
+          clearMemoFromStorage(q.id);
+          showToast('手書きメモを消去しました');
+        });
+
+        if (isMemoExpanded) {
+          requestAnimationFrame(() => initMemoCanvas(q.id, canvas));
+        }
+      } else {
+        // 短文記述（short）
+        const textarea = document.createElement('textarea');
+        textarea.rows = 2;
+        textarea.value = rec.value || '';
+        textarea.placeholder = '自分のことばで簡潔に記述してみよう';
+        textarea.className = 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+        textarea.addEventListener('input', (e) => {
+          currentDraftValue = e.target.value;
+        });
+        inputArea.appendChild(textarea);
+      }
+
+      card.appendChild(inputArea);
+
+      // 解答・解説表示ボタン行
+      const actionRow = document.createElement('div');
+      actionRow.className = 'flex flex-wrap items-center gap-2.5';
+
+      const submitBtn = document.createElement('button');
+      submitBtn.type = 'button';
+      submitBtn.textContent = rec.submitted ? '再採点する' : '解答して採点する';
+      submitBtn.className = 'px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer';
+
+      submitBtn.addEventListener('click', () => {
+        if (q.type === 'mc' || q.type === 'tf') {
+          if (currentDraftValue === null || currentDraftValue === undefined) {
+            showToast('選択肢を選んでください');
+            return;
+          }
+        } else {
+          const inputEl = inputArea.querySelector('input, textarea');
+          if (inputEl) currentDraftValue = inputEl.value;
+          if (!String(currentDraftValue || '').trim()) {
+            showToast('解答を入力してから採点ボタンを押してください');
+            return;
+          }
+        }
+
+        const autoCorrect = evaluateAnswer(q, currentDraftValue);
+        state.answers[q.id] = {
+          value: currentDraftValue,
+          submitted: true,
+          correct: autoCorrect,
+          selfGrade: state.answers[q.id]?.selfGrade || null
+        };
+        saveState();
+        updateStats();
+        renderCurrentQuestion();
+      });
+
+      const resetOneBtn = document.createElement('button');
+      resetOneBtn.type = 'button';
+      resetOneBtn.textContent = 'この問題をクリア';
+      resetOneBtn.className = 'px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs sm:text-sm font-medium transition cursor-pointer';
+      resetOneBtn.addEventListener('click', () => {
+        delete state.answers[q.id];
+        saveState();
+        updateStats();
+        renderCurrentQuestion();
+      });
+
+      // わからないときに押すスキップボタン（解答・解説を表示）
+      const skipBtn = document.createElement('button');
+      skipBtn.type = 'button';
+      skipBtn.textContent = 'スキップ（解答・解説を見る）';
+      skipBtn.className = 'px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs sm:text-sm font-semibold transition cursor-pointer';
+      skipBtn.addEventListener('click', () => {
+        state.answers[q.id] = {
+          value: currentDraftValue,
+          submitted: true,
+          correct: false,
+          selfGrade: 'wrong',
+          skipped: true
+        };
+        saveState();
+        updateStats();
+        renderCurrentQuestion();
+      });
+
+      actionRow.appendChild(submitBtn);
+      actionRow.appendChild(skipBtn);
+      if (rec.submitted || rec.value !== null) {
+        actionRow.appendChild(resetOneBtn);
+      }
+      card.appendChild(actionRow);
+
+      // 解答・解説ボックス（提出済みのとき逐一表示）
+      if (rec.submitted) {
+        const resultBox = document.createElement('div');
+        const boxTone =
+          rec.selfGrade === 'correct' || rec.correct === true
+            ? 'bg-emerald-50/80 border-emerald-200'
+            : rec.selfGrade === 'wrong' || rec.correct === false
+            ? 'bg-rose-50/80 border-rose-200'
+            : 'bg-slate-50 border-slate-200';
+
+        resultBox.className = `mt-4 rounded-2xl border p-4 ${boxTone}`;
+
+        const headerLine = document.createElement('div');
+        headerLine.className = 'flex flex-wrap items-center justify-between gap-2 mb-2';
+
+        const statusBadge = document.createElement('span');
+        if (rec.skipped) {
+          statusBadge.className = 'text-xs sm:text-sm font-bold text-amber-900';
+          statusBadge.textContent = '⏭ スキップ（解答・解説を確認しよう）';
+        } else if (rec.selfGrade === 'correct' || rec.correct === true) {
+          statusBadge.className = 'text-xs sm:text-sm font-bold text-emerald-800';
+          statusBadge.textContent = '✓ 正解！';
+        } else if (rec.selfGrade === 'wrong' || rec.correct === false) {
+          statusBadge.className = 'text-xs sm:text-sm font-bold text-rose-800';
+          statusBadge.textContent = '✕ 不正解（解説を確認しよう）';
+        } else {
+          statusBadge.className = 'text-xs sm:text-sm font-bold text-indigo-900';
+          statusBadge.textContent = '★ 模範解答・解説を確認して自己採点しよう';
+        }
+
+        headerLine.appendChild(statusBadge);
+
+        // 自己採点ボタン（短文記述や計算の別表記用）
+        const selfGradeGroup = document.createElement('div');
+        selfGradeGroup.className = 'flex items-center gap-1.5 text-xs';
+
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.textContent = '正解にする（〇）';
+        okBtn.className = `px-2.5 py-1 rounded-lg border font-semibold cursor-pointer ${
+          rec.selfGrade === 'correct'
+            ? 'bg-emerald-600 text-white border-emerald-600'
+            : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'
+        }`;
+        okBtn.addEventListener('click', () => {
+          state.answers[q.id].selfGrade = 'correct';
+          saveState();
+          updateStats();
+          renderCurrentQuestion();
+        });
+
+        const ngBtn = document.createElement('button');
+        ngBtn.type = 'button';
+        ngBtn.textContent = '要復習にする（✕）';
+        ngBtn.className = `px-2.5 py-1 rounded-lg border font-semibold cursor-pointer ${
+          rec.selfGrade === 'wrong'
+            ? 'bg-rose-600 text-white border-rose-600'
+            : 'bg-white text-rose-700 border-rose-300 hover:bg-rose-50'
+        }`;
+        ngBtn.addEventListener('click', () => {
+          state.answers[q.id].selfGrade = 'wrong';
+          saveState();
+          updateStats();
+          renderCurrentQuestion();
+        });
+
+        selfGradeGroup.appendChild(okBtn);
+        selfGradeGroup.appendChild(ngBtn);
+        headerLine.appendChild(selfGradeGroup);
+        resultBox.appendChild(headerLine);
+
+        // 正解・模範解答のテキスト
+        const ansLine = document.createElement('div');
+        ansLine.className = 'text-xs sm:text-sm font-bold text-slate-900 mb-1.5';
+        if (q.type === 'mc') {
+          ansLine.textContent = `正解：${q.answer + 1}. ${q.options[q.answer]}`;
+        } else if (q.type === 'tf') {
+          ansLine.textContent = `正解：${q.answer ? '〇（正しい）' : '✕（誤り）'}`;
+        } else {
+          ansLine.textContent = `解答・模範解答：${q.answerText}`;
+        }
+        resultBox.appendChild(ansLine);
+
+        // 解説
+        const expLine = document.createElement('p');
+        expLine.className = 'text-xs sm:text-sm text-slate-700 leading-relaxed';
+        expLine.textContent = `解説：${q.explanation}`;
+        resultBox.appendChild(expLine);
+
+        card.appendChild(resultBox);
+      }
+
+      return card;
+    }
+
+    function getFilteredQuestions() {
+      if (!Array.isArray(state.questionOrder) || state.questionOrder.length === 0) {
+        generateRandomQuestionOrder();
+      }
+      const qMap = new Map(QUESTIONS.map((q) => [q.id, q]));
+      return state.questionOrder.map((id) => qMap.get(id)).filter(Boolean);
+    }
+
+    function renderCurrentQuestion() {
+      canvasRegistry.clear();
+      const container = document.getElementById('questions-container');
+      const emptyState = document.getElementById('empty-state');
+      const navBar = document.getElementById('single-nav-bar');
+      const visibleCountEl = document.getElementById('visible-count');
+      const currentIdxLabel = document.getElementById('current-index-label');
+      const jumpSelect = document.getElementById('question-jump-select');
+      const prevBtn = document.getElementById('prev-question-btn');
+      const nextBtn = document.getElementById('next-question-btn');
+
+      const list = getFilteredQuestions();
+      visibleCountEl.textContent = list.length;
+
+      container.innerHTML = '';
+      if (list.length === 0) {
+        currentIdxLabel.textContent = '0';
+        jumpSelect.innerHTML = '';
+        navBar.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      navBar.classList.remove('hidden');
+
+      if (state.currentIndex < 0) state.currentIndex = 0;
+      if (state.currentIndex >= list.length) state.currentIndex = list.length - 1;
+
+      currentIdxLabel.textContent = String(state.currentIndex + 1);
+
+      // ジャンプ用セレクトボックスの更新
+      jumpSelect.innerHTML = '';
+      list.forEach((item, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        const rec = state.answers[item.id];
+        const mark = rec && rec.submitted ? (isQuestionCorrect(item) ? ' [〇]' : ' [✕/済]') : '';
+        opt.textContent = `${idx + 1}問目（第${item.id}問）${mark}`;
+        if (idx === state.currentIndex) opt.selected = true;
+        jumpSelect.appendChild(opt);
+      });
+
+      prevBtn.disabled = state.currentIndex <= 0;
+      nextBtn.disabled = state.currentIndex >= list.length - 1;
+
+      const currentQ = list[state.currentIndex];
+      container.appendChild(createQuestionCard(currentQ));
+    }
+
+    function syncFilterUI() {
+      document.querySelectorAll('.cat-btn').forEach((btn) => {
+        const isActive = btn.dataset.cat === state.filters.cat;
+        btn.className = isActive
+          ? 'cat-btn active px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm whitespace-nowrap cursor-pointer'
+          : 'cat-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer';
+      });
+      document.getElementById('type-filter').value = state.filters.type;
+      document.getElementById('status-filter').value = state.filters.status;
+
+      const limitSelect = document.getElementById('limit-filter');
+      const customInput = document.getElementById('custom-limit-input');
+      const homeLimitSelect = document.getElementById('home-limit-select');
+      const homeCustomInput = document.getElementById('home-custom-limit-input');
+
+      const mode = state.filters.limitMode || 'all';
+      const customVal = state.filters.customLimit || 10;
+
+      limitSelect.value = mode;
+      customInput.value = customVal;
+      customInput.classList.toggle('hidden', mode !== 'custom');
+
+      if (homeLimitSelect && homeCustomInput) {
+        homeLimitSelect.value = mode;
+        homeCustomInput.value = customVal;
+        homeCustomInput.classList.toggle('hidden', mode !== 'custom');
+      }
+    }
+
+    function applyLimitMode(newMode, newCustomValue = null) {
+      state.filters.limitMode = newMode;
+      if (newCustomValue !== null) {
+        const parsed = parseInt(newCustomValue, 10);
+        if (!Number.isNaN(parsed) && parsed > 0) {
+          state.filters.customLimit = Math.min(QUESTIONS.length, parsed);
+        }
+      }
+      generateRandomQuestionOrder();
+      saveState();
+      syncFilterUI();
+      if (state.screen === 'quiz') {
+        renderCurrentQuestion();
+      }
+    }
+
+    function bindGlobalEvents() {
+      // ホーム / 演習問題 画面切替
+      document.getElementById('nav-home-btn').addEventListener('click', () => {
+        setScreen('home');
+      });
+      document.getElementById('nav-quiz-btn').addEventListener('click', () => {
+        if (state.screen !== 'quiz') {
+          generateRandomQuestionOrder();
+        }
+        setScreen('quiz');
+      });
+      document.getElementById('start-quiz-btn').addEventListener('click', () => {
+        generateRandomQuestionOrder();
+        saveState();
+        setScreen('quiz');
+      });
+      document.getElementById('home-review-wrong-btn').addEventListener('click', () => {
+        state.filters.status = 'incorrect';
+        generateRandomQuestionOrder();
+        saveState();
+        syncFilterUI();
+        setScreen('quiz');
+      });
+      document.querySelectorAll('.cat-start-card').forEach((cardBtn) => {
+        cardBtn.addEventListener('click', () => {
+          state.filters.cat = cardBtn.dataset.startCat || 'all';
+          state.filters.status = 'all';
+          generateRandomQuestionOrder();
+          saveState();
+          syncFilterUI();
+          setScreen('quiz');
+        });
+      });
+
+      // 前へ / 次へ / ジャンプ移動
+      document.getElementById('prev-question-btn').addEventListener('click', () => {
+        if (state.currentIndex > 0) {
+          state.currentIndex -= 1;
+          saveState();
+          renderCurrentQuestion();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      document.getElementById('next-question-btn').addEventListener('click', () => {
+        const list = getFilteredQuestions();
+        if (state.currentIndex < list.length - 1) {
+          state.currentIndex += 1;
+          saveState();
+          renderCurrentQuestion();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      document.getElementById('question-jump-select').addEventListener('change', (e) => {
+        const nextIdx = parseInt(e.target.value, 10);
+        if (!Number.isNaN(nextIdx)) {
+          state.currentIndex = nextIdx;
+          saveState();
+          renderCurrentQuestion();
+        }
+      });
+
+      // 分野タブ
+      document.querySelectorAll('.cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.filters.cat = btn.dataset.cat;
+          generateRandomQuestionOrder();
+          saveState();
+          syncFilterUI();
+          renderCurrentQuestion();
+        });
+      });
+
+      // 問題形式フィルター
+      document.getElementById('type-filter').addEventListener('change', (e) => {
+        state.filters.type = e.target.value;
+        generateRandomQuestionOrder();
+        saveState();
+        renderCurrentQuestion();
+      });
+
+      // 解答状況フィルター
+      document.getElementById('status-filter').addEventListener('change', (e) => {
+        state.filters.status = e.target.value;
+        generateRandomQuestionOrder();
+        saveState();
+        renderCurrentQuestion();
+      });
+
+      // フィルターリセット
+      document.getElementById('clear-filters-btn').addEventListener('click', () => {
+        state.filters = {
+          cat: 'all',
+          type: 'all',
+          status: 'all',
+          limitMode: 'all',
+          customLimit: state.filters.customLimit || 10
+        };
+        generateRandomQuestionOrder();
+        saveState();
+        syncFilterUI();
+        renderCurrentQuestion();
+      });
+
+      // ランダム再抽選ボタン
+      document.getElementById('reshuffle-btn').addEventListener('click', () => {
+        generateRandomQuestionOrder();
+        saveState();
+        renderCurrentQuestion();
+        showToast('問題をランダムに再抽選しました');
+      });
+
+      // 出題数セレクタ・カスタム入力（演習画面＆ホーム画面）
+      document.getElementById('limit-filter').addEventListener('change', (e) => {
+        applyLimitMode(e.target.value);
+      });
+      document.getElementById('custom-limit-input').addEventListener('change', (e) => {
+        applyLimitMode('custom', e.target.value);
+      });
+
+      const homeLimitSelect = document.getElementById('home-limit-select');
+      const homeCustomInput = document.getElementById('home-custom-limit-input');
+      if (homeLimitSelect && homeCustomInput) {
+        homeLimitSelect.addEventListener('change', (e) => {
+          applyLimitMode(e.target.value);
+        });
+        homeCustomInput.addEventListener('change', (e) => {
+          applyLimitMode('custom', e.target.value);
+        });
+      }
+
+      // 公式早見表の開閉
+      const guideSection = document.getElementById('formula-guide');
+      document.getElementById('toggle-guide-btn').addEventListener('click', () => {
+        guideSection.classList.toggle('hidden');
+      });
+      document.getElementById('close-guide-btn').addEventListener('click', () => {
+        guideSection.classList.add('hidden');
+      });
+
+      // 記録リセット（トーストで確認）
+      document.getElementById('reset-all-btn').addEventListener('click', () => {
+        showToast('すべての解答記録と手書きメモをリセットしますか？', [
+          {
+            label: 'リセットする',
+            className: 'px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer',
+            onClick: () => {
+              state.answers = {};
+              state.memoOpen = {};
+              generateRandomQuestionOrder();
+              memoData = {};
+              saveState();
+              localStorage.removeItem(MEMO_STORAGE_KEY);
+              updateStats();
+              renderCurrentQuestion();
+              showToast('記録をリセットしました');
+            }
+          },
+          {
+            label: 'キャンセル',
+            className: 'px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-medium cursor-pointer',
+            onClick: () => {}
+          }
+        ]);
+      });
+
+      // ウィンドウリサイズ時に手書きメモキャンバスを再調整
+      window.addEventListener('resize', () => {
+        canvasRegistry.forEach((entry) => {
+          if (typeof entry.resizeCanvas === 'function') {
+            entry.resizeCanvas();
+          }
+        });
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      syncFilterUI();
+      updateStats();
+      syncScreenUI();
+      if (state.screen === 'quiz') {
+        renderCurrentQuestion();
+      }
+      bindGlobalEvents();
+    });
+  </script>
+</body>
+</html>
